@@ -113,7 +113,7 @@ request and extraction types come from Zod with `z.infer`.
 - **You check:** messages make sense to someone reading only the response.
 - **Commit:** `feat: validate handover request`
 
-## Step 4. Shift window
+## Step 4. Shift window (done)
 - **Goal:** one place for "tonight" and all hotel-time formatting.
 - **Files:** `src/domain/hotel-time.ts`, `test/domain/hotel-time.test.ts`
 - **Functions:**
