@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Morning handover</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <div>
+        <h1>Morning handover</h1>
+        <p id="hotel-name" class="muted"></p>
+      </div>
+      <form id="request-form">
+        <label>
+          Morning of
+          <select id="morning-choice"></select>
+        </label>
+        <label id="date-field" hidden>
+          Date
+          <input id="morning-date" type="date" required />
+        </label>
+        <button type="submit" class="primary">Create handover</button>
+      </form>
+    </header>
+
+    <main>
+      <section id="loading" class="card loading" role="status" hidden>
+        <p id="loading-message"></p>
+        <div class="progress"></div>
+      </section>
+      <section id="error" class="card error" role="alert" hidden>
+        <h2>There is no handover</h2>
+        <p id="error-message"></p>
+        <button type="button" id="retry" class="primary">Try again</button>
+      </section>
+      <p id="start" class="card start" hidden>
+        Choose a morning and select <strong>Create handover</strong>. You will see what needs
+        action first, with the original log entries behind every item.
+      </p>
+      <section id="handover" aria-label="Handover" tabindex="-1" hidden></section>
+    </main>
+
+    <footer>
+      <details id="data-panel">
+        <summary>Use other data</summary>
+        <label>
+          Events, as JSON with "hotel" and "events"
+          <textarea id="events-input" rows="10" spellcheck="false"></textarea>
+        </label>
+        <label>
+          Free-text log
+          <textarea id="prose-input" rows="10" spellcheck="false"></textarea>
+        </label>
+        <button type="button" id="use-data">Use this data</button>
+        <p id="data-message" role="status"></p>
+      </details>
+    </footer>
+    <noscript>This page needs JavaScript.</noscript>
+  </body>
+</html>

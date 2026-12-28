@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { registerBrowserView } from './routes/browser-view.js';
 import { NOT_FOUND, toErrorResponse, withRequestId } from './routes/error-response.js';
 import { handoverRoute } from './routes/handover.js';
 import { registerHealthRoute } from './routes/health.js';
@@ -47,6 +48,7 @@ export function buildApp({
     return reply.status(status).send(body);
   });
 
+  registerBrowserView(app);
   registerHealthRoute(app);
   registerSampleRoute(app);
   if (handover) {
