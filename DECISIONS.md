@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-29 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-30 are done.
 
 ## Built and skipped
 
@@ -21,6 +21,8 @@ Built so far:
   page may run no script except our own files.
 - One log line per handover that explains it: which hotel, which night, why each item has its
   state and priority, and what every model call did.
+- Deployed on Render. Both sample mornings, requested there with the commands from the README,
+  gave every expected item, in 41 and 56 seconds.
 
 Deliberately skipped:
 - **Named timezones** such as `Asia/Singapore`. The caller sends the offset for the date.

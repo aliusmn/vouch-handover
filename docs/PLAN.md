@@ -506,13 +506,18 @@ A handover of the sample costs about $0.10.
 - **You check:** pick one item and explain its priority using only the log.
 - **Commit:** `feat: log handover decisions`
 
-## Step 30. Usage guide and public check
+## Step 30. Usage guide and public check (done)
 - **Goal:** a stranger can use the deployed service from the README.
 - **Files:** `README.md`
 - **Content:** browser and API URLs, a sample `curl` command, settings, commands.
 - **Tests:** none automated.
 - **You check:** paste the `curl` command from the README exactly as written, for both mornings. Open the page on the public URL. Confirm that a request of about a minute is not cut off by Render.
 - **Commit:** `docs: add usage guide`
+
+**Results on the public address, 28 December 2026:** both `curl` commands from the README, run
+exactly as written. 29 May: 41 seconds, 14 of 14 expected items right. 30 May: 56 seconds, 20 of
+20 right. No unexpected open item, every source word for word, nothing cut off. A repeat was
+instant and identical. A new deployment empties the cache, as expected.
 
 ## Step 31. Decisions document
 - **Goal:** complete the deliverable honestly.
