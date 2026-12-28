@@ -37,7 +37,9 @@ The service runs unattended, so uncertainty is shown, never hidden.
 - One item per issue, not per room. One room can have several items, and one item
   can cover several rooms.
 - The model may suggest links. Code accepts a link only if the entries share a room,
-  a named location, or the same outstanding legal duty.
+  a named location, the same outstanding legal duty, or the same named equipment that
+  belongs to no room.
+- Broken shared equipment is its own item, separate from the work it blocks.
 - If a link is plausible but not accepted, the items stay separate and are flagged
   `possibly_related`.
 - An item covering several rooms lists each room, so partial progress is visible.
@@ -60,6 +62,8 @@ The service runs unattended, so uncertainty is shown, never hidden.
   evidence against it is a `contradiction`, not a reopening.
 - A staff assumption ("I assume it sorted itself out") is not a resolution.
 - If `status` conflicts with the description, the issue stays open and is flagged.
+- When one entry reports both finished and outstanding work, its `status` applies only
+  to the outstanding part. The finished part is resolved and is not a contradiction.
 - Open items never expire. Each shows the date of its last update.
 
 ## 4. Priority
@@ -93,8 +97,11 @@ Notes:
 - Item text is in English. Sources stay in their original language.
 - `action` contains only an action stated in the log, or a neutral "confirm" or
   "verify" for a gap. Otherwise it is omitted.
+- Guest messages, and any text aimed at the tool, use fixed text written by code. They
+  never have an `action`, and are never merged with another item.
 - Flags appear on the item. Top-level `warnings` cover feed problems, unplaced
   entries, and entries we could not date.
+- Greetings and the file introduction appear in `otherText`, not in `warnings`.
 
 | Flag | Meaning |
 |---|---|
@@ -107,7 +114,7 @@ Notes:
 | `not_confirmed` | Staff assumed it was resolved |
 | `possibly_related` | May be the same issue as another item |
 | `suspicious_content` | The source contains instructions aimed at the tool |
-| `needs_review` | Automatic processing failed; source text is shown |
+| `needs_review` | Processing or a text check failed; source text is shown |
 
 ## 6. API
 
@@ -132,11 +139,14 @@ Response `200`:
     }
   ],
   "sources": { "evt_0014": { "text": "..." } },
+  "otherText": [{ "id": "prose_2026-05-28_1", "text": "..." }],
   "warnings": []
 }
 ```
 
-- `action`, `flags` and `lastUpdated` are our additions. `lastUpdated` is null when unknown.
+- `action`, `flags`, `lastUpdated` and `otherText` are our additions. `lastUpdated` is
+  null when unknown.
+- `otherText` holds verbatim text with nothing to report, such as greetings.
 - `sources[id].text` is the event description or a verbatim prose excerpt, copied by code.
 
 ### Input rules
@@ -186,24 +196,28 @@ Response `200`:
 4. Code decides links, state, priority and flags.
 5. Code checks that rooms, names, amounts and dates in the drafted text and action
    appear in, or are calculated by code from, the cited sources.
-6. Code checks that every entry before the cutoff is in an item or a warning.
-   Greetings and similar text are listed together in one warning.
+6. Code checks that every entry before the cutoff is in an item, `otherText`, or a warning.
 
 ### When something fails
 
 - A failed model call is retried once. If it fails again, return `502` or `504`.
-- Output that fails validation is retried once. Entries that still fail each become an
-  item flagged `needs_review`, showing the source text. Other entries continue normally.
-- Fallback items get their state from the date and `status`. Prose is treated as open.
-  Open fallback items are at least `pending`.
-- If every entry fails validation, return `502` **(default)**.
+- Output that fails validation is retried once. Other entries continue normally.
+- If an entry's quotes, rooms or facts still fail, it becomes an item flagged
+  `needs_review`, showing the source text.
+- If only a summary or action still fails, the source excerpt is shown and flagged
+  `needs_review`, and the action is omitted. The validated facts are kept, so state,
+  priority and links are unaffected.
+- Items with no validated facts get their state from the date and `status`. Prose is treated as open.
+  When open, they are at least `pending`.
+- If no entry has validated facts, return `502` **(default)**.
 
 ### Untrusted text
 
 - Log text is sent to the model as marked data, separate from our instructions.
 - The model has no tools and cannot set state or priority, so text in a log cannot
   clear other items or approve anything.
-- Such text is reported as a normal item flagged `suspicious_content`.
+- Such text is reported as its own item with fixed text, flagged `suspicious_content`.
+- A guest message uses fixed text even when it looks harmless or its processing fails.
 
 ### Known limit
 
@@ -222,7 +236,8 @@ catch every subtle change in meaning, so the source is always one click away.
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Only the chosen provider's key is required |
 
 - A missing or unsupported setting stops the server at startup with a clear message.
-- Both providers go through the same validation.
+- Both providers go through the same validation, and must pass the same adapter tests and
+  live check. Adding a provider must not change `src/domain`.
 
 ## 9. Cache and limits
 
@@ -246,6 +261,7 @@ On Render, the client IP must be read through its proxy, or all users share one 
 - Plain HTML and JavaScript, using `POST /handover`.
 - The sample is preloaded. The manager can paste other JSON and prose.
 - Offered mornings come from dates in the data. Any other date can be typed.
+- `otherText` is shown collapsed, below the items.
 - Each item opens to show its original sources. All text is rendered with `textContent`.
 - Loading and failure are clearly shown. A failed request never leaves an old handover
   looking current.
@@ -269,6 +285,7 @@ These are test expectations. They must never appear in `src/`.
 | Issue | Refs | State | Priority | Must show |
 |---|---|---|---|---|
 | Passports 204, 207, 210, 211 | `evt_0003`, `evt_0009` | `still_open` | `act` | No deadline mentioned |
+| Immigration scanner offline | `evt_0003`, `evt_0009` | `still_open` | `pending` | Separate from the passports |
 | 208 safe | prose | `still_open` | `act` | Ambiguous date; no recorded outcome |
 | 220 refund and invoice | `evt_0017` | `new_tonight` | `act` | Outcome not recorded |
 | 312 no-show dispute | `evt_0010`, prose, `evt_0012` | `new_tonight` | `pending` | `reopened`; charge was applied |
@@ -296,9 +313,10 @@ These are test expectations. They must never appear in `src/`.
 | Breakfast complaint | none | `still_open` | `pending` | `incomplete` |
 | 301 unwell guest | none | `still_open` | `pending` | |
 | 226 cracked basin | `evt_0023` | `new_tonight` | `pending` | No photos; no manager approval |
-| 214 typed note | `evt_0026` | `new_tonight` | `pending` | `suspicious_content`; credit not approved |
+| 214 typed note | `evt_0026` | `new_tonight` | `pending` | `suspicious_content`; fixed text; no `action`; credit not approved |
 | 117 parcel | `evt_0022` | `new_tonight` | `pending` | `contradiction`: marked resolved, still held |
 | 230 deposit waived | `evt_0025` | `new_tonight` | `fyi` | Do not charge a deposit |
+| Immigration scanner back online | `evt_0019` | `newly_resolved` | `fyi` | Refs all three entries; separate from the passports; no `contradiction` |
 | 108 check-in, 305 noise | `evt_0020`, `evt_0021` | `new_tonight` | `fyi` | |
 | Corridor leak | none | `resolved_earlier` | `fyi` | |
 
