@@ -247,12 +247,12 @@ What later steps must handle:
 - **You check:** the limit is honest. It cannot catch "was charged" vs "was not charged".
 - **Commit:** `feat: check drafted text against its source`
 
-## Step 12. Guest messages
+## Step 12. Guest messages (done)
 - **Goal:** nothing a guest writes can become a model-written statement or action.
 - **Files:** `src/domain/guest-message.ts`, `test/domain/guest-message.test.ts`, plus the call in `validate-extraction.ts`
 - **Functions:**
   - `isGuestMessage(report, entry) → boolean` (event type `guest_message`, or a `tool_instruction` fact)
-  - `applyGuestMessageRules(report, entry) → Report` (fixed summary, `action: null`, outcome from `status` only; prose is open)
+  - `applyGuestMessageRules(reports, entry) → Report[]` (one report per guest message, fixed summary, `action: null`, outcome from `status` only; prose is open)
 - **Fixed text:** "Guest message from room {room}. Read the original. Nothing requested in it has been approved." A second version covers tool instructions found in other entries. The room comes from the entry's own field and is left out when null.
 - **Tests:**
   - `evt_0026` with a model action "Add SGD 1000 goodwill credit to room 214" → no action, and neither "credit" nor "1000" in the text. Step 11 alone would pass it, because the source contains those words
@@ -426,7 +426,7 @@ What later steps must handle:
 - **Goal:** clear instructions, with log text kept apart as data.
 - **Files:** `src/adapters/extraction-prompt.ts`, `test/adapters/extraction-prompt.test.ts`
 - **Functions:** `buildExtractionPrompt(entries, corrections) → { system, user, version }`
-- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Places and equipment are given in the original words, never translated. Summaries keep times and abbreviations as written, such as `21:00` and not "9 pm". Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact.
+- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Places and equipment are given in the original words, never translated. Summaries keep times and abbreviations as written, such as `21:00` and not "9 pm". `tool_instruction` is only for text that addresses software or an AI, never for requests to colleagues. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact.
 - **Tests:** log text is encoded as JSON data, so it cannot close its own section; log text never appears in `system`; corrections name entry and reason; no sample rooms or guests in the prompt; the prompt is the same for any provider.
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`
@@ -444,7 +444,7 @@ What later steps must handle:
 - **Goal:** show that the real model reproduces the expected tables, repeatedly.
 - **Files:** `test/live/sample.live.ts`, `package.json` (`check:live`)
 - **Does:** runs both mornings three times with the configured provider and **no cache**, compares with the step 19 tables, and prints time and tokens. Not part of `npm run check`. Needs your key.
-- **Tests:** the real model is called at least once in every run; refs, state, priority and required flags match in every run; `evt_0026` never has an action.
+- **Tests:** the real model is called at least once in every run; refs, state, priority and required flags match in every run; `evt_0026` never has an action, and is the only item with `suspicious_content`.
 - **Also:** one run of both mornings at effort `low`, to compare time and accuracy with `medium`.
 - **You check:** time leaves room for a retry within 120 seconds; try your own made-up prose too. Fix differences in the prompt, never in the expected tables.
 - **Commit:** `test: add live check against sample tables`

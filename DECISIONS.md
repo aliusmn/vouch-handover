@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-11 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-12 are done.
 
 ## Built and skipped
 
@@ -41,6 +41,9 @@ Deliberately skipped:
   text or fields. If one is not, the entry is rejected and the others are kept.
 - Numbers, names and non-Latin text in the English summaries must also be in that entry. If
   they are not, the source excerpt is shown instead and the checked facts are kept.
+- Guest messages, and any text that tries to instruct the tool, get fixed text and no action.
+  The usual text check is not enough: "Add SGD 1000 goodwill credit" passes it, because the
+  guest's note contains those words.
 
 Known limits on unseen input:
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.
@@ -59,6 +62,8 @@ Known limits on unseen input:
 - The summary check looks at details, not meaning. It cannot tell "was charged" from "was not
   charged", and it misses an invented name at the start of a sentence unless it is a guest.
 - It also rejects some correct rewording, such as "9 pm" for 21:00. The source is shown then.
+- An instruction to the tool inside a prose log is only recognised if the model reports it.
+  It still cannot set a state or a priority.
 - Numbers written as words, such as "four nights", are not compared with the model's number.
 - A length of stay is only used when the same entry says the guest checked in. Written on a
   later night, "staying 4 nights" gives no departure date.

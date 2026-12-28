@@ -1,6 +1,7 @@
 import type { ExtractedReport, Extraction, Fact } from '../schemas/extraction.js';
 import { blankToNull, isBlank } from './blank-text.js';
 import { findUnsupportedDetails } from './check-draft.js';
+import { applyGuestMessageRules, isGuestMessage } from './guest-message.js';
 import type { LogEntry } from './normalize-entries.js';
 
 // A report whose evidence was found in its entry.
@@ -68,13 +69,9 @@ export function validateExtraction(
     if (reason) failures.push({ entryId: entry.id, reason });
     else if (extracted.length === 0) noContentIds.push(entry.id);
     else {
-      extracted.forEach((report, index) => {
-        const id = reportId(entry.id, index);
-        const draftFailure = checkDraft(report, entry, knownGuests);
-        if (draftFailure) draftFailures.push({ reportId: id, ...draftFailure });
-        const text = draftFailure ? { summary: null, action: null } : { action: blankToNull(report.action) };
-        reports.push({ ...report, ...text, id, entryId: entry.id });
-      });
+      const checked = checkDrafts(extracted, entry, knownGuests);
+      reports.push(...applyGuestMessageRules(checked.reports, entry));
+      draftFailures.push(...checked.draftFailures);
     }
   }
 
@@ -87,6 +84,26 @@ export function validateExtraction(
     links: resolveLinks(extraction.links, new Set(reports.map(({ id }) => id))),
     unknownEntryCount: extraction.entries.filter(({ entryId }) => !sentIds.has(entryId)).length,
   };
+}
+
+// Removes drafted text that fails its check, and keeps everything else in the report.
+function checkDrafts(
+  extracted: ExtractedReport[],
+  entry: LogEntry,
+  knownGuests: string[],
+): Pick<ValidatedExtraction, 'reports' | 'draftFailures'> {
+  const draftFailures: DraftFailure[] = [];
+
+  const reports = extracted.map((report, index): Report => {
+    const id = reportId(entry.id, index);
+    // The draft of a guest message is never used, so there is nothing to correct in it.
+    const failure = isGuestMessage(report, entry) ? null : checkDraft(report, entry, knownGuests);
+    if (!failure) return { ...report, action: blankToNull(report.action), id, entryId: entry.id };
+
+    draftFailures.push({ reportId: id, ...failure });
+    return { ...report, summary: null, action: null, id, entryId: entry.id };
+  });
+  return { reports, draftFailures };
 }
 
 function checkDraft(
