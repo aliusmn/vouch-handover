@@ -178,8 +178,11 @@ Response `200`:
 | Status | When |
 |---|---|
 | `400` | Invalid input |
+| `404` | The address does not exist |
 | `413` | Request too large. The message states the limit |
+| `415` | The body is not sent as `application/json` |
 | `429` | Too many requests. The message says when to retry, and `Retry-After` is set |
+| `500` | An unexpected error on the server. Its details are never shown |
 | `502` | The model call failed, or no entry could be validated |
 | `504` | The model timed out |
 

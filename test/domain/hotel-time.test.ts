@@ -4,6 +4,7 @@ import {
   formatHotelTime,
   hotelDate,
   isInShift,
+  morningOf,
   shiftWindow,
 } from '../../src/domain/hotel-time.js';
 
@@ -52,6 +53,18 @@ describe('isInShift', () => {
   it('gives the same answer when the instant is written with another offset', () => {
     expect(isInShift(at('2026-03-10T23:00:00Z'), window)).toBe(true);
     expect(isInShift(at('2026-03-10T23:00:01Z'), window)).toBe(false);
+  });
+});
+
+describe('morningOf', () => {
+  it.each([
+    ['before midnight', '2026-03-10T23:30:00+08:00', '2026-03-11'],
+    ['after midnight', '2026-03-11T05:15:00+08:00', '2026-03-11'],
+    ['exactly 07:00', '2026-03-11T07:00:00+08:00', '2026-03-11'],
+    ['just after 07:00', '2026-03-11T07:00:01+08:00', '2026-03-12'],
+  ])('gives the handover morning for an entry logged %s', (_name, timestamp, morning) => {
+    expect(morningOf(at(timestamp), '+08:00')).toBe(morning);
+    expect(isInShift(at(timestamp), shiftWindow(morning, '+08:00'))).toBe(true);
   });
 });
 

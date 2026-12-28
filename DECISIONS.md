@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-21 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-22 are done.
 
 ## Built and skipped
 
@@ -12,6 +12,8 @@ Built so far:
 - One timeline of events and prose, with everything after the cutoff removed.
 - The complete handover from a hand-written extraction. It matches the expected tables in
   `docs/SPEC.md` for 29 and 30 May. The real model is not connected yet.
+- `POST /handover` and `GET /sample`. Every error has the same format, and never shows
+  internal details.
 
 Deliberately skipped:
 - **Named timezones** such as `Asia/Singapore`. The caller sends the offset for the date.

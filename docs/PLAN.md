@@ -411,12 +411,13 @@ What later steps must handle:
 - **You check:** set `LLM_PROVIDER`, `LLM_MODEL` and the key in Render **before** pushing, or the deployed server will stop at startup.
 - **Commit:** `feat: load configuration at startup`
 
-## Step 22. HTTP routes
+## Step 22. HTTP routes (done)
 - **Goal:** `POST /handover` and `GET /sample`, working with the fake.
 - **Files:** `src/routes/handover.ts`, `src/routes/sample.ts`, `src/routes/error-response.ts`, `src/app.ts`, `test/integration/handover.test.ts`, `test/integration/sample.test.ts`
 - **Note:** until step 25, `server.ts` has no model, so it does not register `POST /handover`. Tests pass a fake.
 - **Functions:**
-  - `buildApp({ model, limits, logger })`
+  - `buildApp({ logger, handover: { model, limits } })`; without `handover` there is no handover route
+  - `morningOf(instant, timezone) → date` in `hotel-time.ts`, so `/sample` needs no hard-coded date
   - `toErrorResponse(error, requestId) → { status, body }`
 - **Tests:** 200 on sample data; malformed JSON, wrong types and bad dates → 400; over 1 MB → 413 stating the limit; model failure → 502; timeout → 504; every error has `code`, `message`, `retryable`, `requestId`; internal error details are not exposed; `/sample` returns a valid request body.
 - **You check:** routes hold no business logic, and only `sample.ts` reads `data/`.
@@ -485,6 +486,7 @@ What later steps must handle:
 - **Goal:** answer which hotel, which night and why from the logs alone.
 - **Files:** `src/services/handover-log.ts`, `src/routes/handover.ts`, `test/integration/logging.test.ts`
 - **Functions:** `buildLogRecord({ request, result, requestId, provider, model, durationMs }) → LogRecord`
+- **Also:** for an unexpected 500, log the error type and where it happened, never its message.
 - **Also:** the service reports each model call with its purpose (first, retry, correction), result (ok, failed, wrong shape, timed out) and duration, on success and on error. Without this, a failed correction is invisible.
 - **Tests:** all fields in SPEC §11 present; one decision per item with its rule; failures log entry ID and reason; no guest name, log text or key on success *or* on error.
 - **You check:** pick one item and explain its priority using only the log.

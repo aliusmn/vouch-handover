@@ -20,6 +20,12 @@ export function hotelDate(instant: number, timezone: string): string {
   return toIsoDate(atHotelClock(instant, timezone));
 }
 
+// The morning whose handover covers this instant.
+export function morningOf(instant: number, timezone: string): string {
+  const date = hotelDate(instant, timezone);
+  return instant <= shiftWindow(date, timezone).end ? date : addDays(date, 1);
+}
+
 export function addDays(date: string, days: number): string {
   return toIsoDate(new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS));
 }
