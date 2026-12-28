@@ -119,7 +119,7 @@ request and extraction types come from Zod with `z.infer`.
 - **Functions:**
   - `shiftWindow(morningDate, timezone) → { start: number, end: number }`
   - `isInShift(instant, window) → boolean` (after start, up to and including end)
-  - `hotelDate(instant, timezone) → 'YYYY-MM-DD'`; `hotelHour(instant, timezone) → number`
+  - `hotelDate(instant, timezone) → 'YYYY-MM-DD'`
   - `addDays(date, days) → date`; `formatHotelTime(instant, timezone) → string`
 - **Tests:** 07:00:00 included, 07:00:01 excluded, previous 07:00 excluded; the same instant written with another offset gives the same result; negative and half-hour offsets; month and year ends; results identical under two different `TZ` values.
 - **You check:** no local-time `Date` methods (`getHours`, `getDate`) anywhere.
@@ -342,15 +342,16 @@ What later steps must handle:
 - **You check:** the 210 check-in in the prose is *after* the 210 passport problem. It must not be used as that guest's check-in time.
 - **Commit:** `feat: compute legal deadlines`
 
-## Step 18. Flags
+## Step 18. Flags (done)
 - **Goal:** make every uncertainty visible, in wording written by code.
 - **Files:** `src/domain/collect-flags.ts`, `test/domain/collect-flags.test.ts`
-- **Functions:** `collectFlags(context) → { code, message }[]`
+- **Functions:** `collectFlags(thread, { state, departureDates, shownReports }, context) → { code, message }[]`
 - **Tests:**
   - One case for each flag in SPEC §5, plus one item with none
   - An open item with an `unidentified_guest` fact is `incomplete`, even when it has a location or equipment (breakfast and wifi complaints)
   - Named equipment with no room and no such fact is not `incomplete`
   - `ambiguous_date` names both dates; once all have passed, `outcome_unknown` replaces it
+  - Planned work whose day has passed without news → `outcome_unknown`
   - Leaving at 05:30 with a 07:00 cutoff and no outcome → `outcome_unknown` the same morning
   - `needs_review` when a summary or action failed its check, saying the source text is shown
   - `suspicious_content` says the instruction was not followed and nothing in it is approved

@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-17 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-18 are done.
 
 ## Built and skipped
 
@@ -59,6 +59,8 @@ Deliberately skipped:
   guest's note contains those words.
 - Legal deadlines are calculated by code, only from a logged check-in of the same guest. For
   every other room the handover says that the deadline is unknown.
+- Every uncertainty is a flag on the item, in wording written by code. Flags name entries and
+  dates, and never repeat log or model text.
 
 Known limits on unseen input:
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.
