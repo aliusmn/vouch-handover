@@ -39,6 +39,7 @@ The service runs unattended, so uncertainty is shown, never hidden.
 - The model may suggest links. Code accepts a link only if the entries share a room,
   a named location, the same outstanding legal duty, or the same named equipment that
   belongs to no room.
+- Outstanding reports of the same legal duty are always joined, even without a suggested link.
 - Broken shared equipment is its own item, separate from the work it blocks.
 - If a link is plausible but not accepted, the items stay separate and are flagged
   `possibly_related`.
@@ -251,7 +252,7 @@ Limits, configurable by environment variable **(default values)**:
 |---|---|
 | Request size | 1 MB |
 | Rate | 10 handover requests per minute per IP |
-| Total model time per request | 60 seconds, including retries |
+| Total model time per request | 120 seconds, including retries |
 | Cache | 100 results |
 
 On Render, the client IP must be read through its proxy, or all users share one limit.

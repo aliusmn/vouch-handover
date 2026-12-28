@@ -31,9 +31,8 @@ The spec leaves these open or in tension. They were accepted with this plan.
    `refs` only when it affects the result. So `evt_0006` joins the 309 deposit on 30 May, not 29 May.
 5. **Greetings and file introduction** go in a separate response field, `otherText`, never in
    `warnings`. Titles and rules are formatting and are skipped. Nothing vanishes silently.
-6. **60-second model limit is a risk.** The sample needs a long structured answer, and a retry
-   must fit too. Step 8 measures it before we build on it. If it is tight: lower effort first,
-   then raise the env default.
+6. **The model limit is 120 seconds**, with effort `medium`. The trial in step 8 took 53 seconds,
+   so 60 left no room for a retry. Step 26 compares `low` effort against the expected tables.
 7. **Guest messages use fixed text.** An event of type `guest_message`, or any report with a
    `tool_instruction` fact, gets text written by code and no action. It is never linked to
    another item, so it cannot close or change one.
@@ -173,7 +172,7 @@ request and extraction types come from Zod with `z.infer`.
 - **You check:** no state or priority field. Every field is required, with null for "none", and there are no unions of object shapes. Structured outputs reject `oneOf` and work best this way.
 - **Commit:** `feat: define model extraction schema`
 
-## Step 8. Throwaway model trial (script is not committed)
+## Step 8. Throwaway model trial (script is not committed) (done)
 - **Goal:** learn whether the schema and the 60-second limit are realistic before building on them.
 - **Files:** a script in a temporary folder outside the repo. Only the results are committed, under this step.
 - **Does:** builds the 30 May entries with steps 3–6, sends **one** real call with a short draft prompt and the step 7 schema, and prints the result. Needs your key. The sample contains guest names, and they go to the provider.
@@ -184,6 +183,25 @@ request and extraction types come from Zod with `z.infer`.
   - Mostly inexact quotes → rethink step 10 before writing it
 - **You check:** you agree with the decision. A second call needs your approval.
 - **Commit:** `docs: record model trial results`
+
+**Results, 28 December 2026** (one call, 30 May, 37 entries, `claude-sonnet-5-6`, effort `medium`)
+
+| Measure | Result |
+|---|---|
+| Schema accepted, `parseExtraction` passed | Yes, yes |
+| Total time | **52.9 s** (about 21 s before the first text, 32 s writing) |
+| Tokens | 6,755 in, 9,553 out, of which 2,881 thinking |
+| Stop reason | `end_turn` |
+| Quotes that are not exact | 0 of 65, including Chinese |
+| Rooms or equipment not in the source | 0 |
+| Entries missing | 1 of 37: `evt_0024` |
+
+**Decision:** raise the limit in SPEC §9 to 120 seconds and keep effort `medium`.
+
+What later steps must handle:
+- **Step 13:** `evt_0009` was not linked to `evt_0003` for the passports, only through `evt_0019`. On 29 May, `evt_0019` does not exist yet, so the two would stay apart.
+- **Step 20:** a correction call for a missing entry must also see the other entries, or it cannot link them. `evt_0024` belongs with the room 205 prose entry.
+- **Step 24:** `evt_0022` (parcel still held) came back as `information` instead of `open`, which hides the contradiction. "System was down" became a report of its own.
 
 ## Step 9. Dates read from entries
 - **Goal:** turn "tomorrow" or "4 nights" into plausible dates, tied to the original entry.
@@ -250,8 +268,10 @@ request and extraction types come from Zod with `z.infer`.
 - **Functions:**
   - `canLink(a: Report, b: Report) → boolean` (shared room, location or legal duty; or the same named equipment when neither report has a room)
   - `buildThreads(reports, links, entries) → Thread[]`
+- **Rule:** open reports with the same legal duty are joined by code, without a link. The duty is the `value` of the `legal_duty` fact.
 - **Tests:**
-  - 204 passport joins 207/210/211 by legal duty, although no room is shared
+  - 204 passport joins 207/210/211 by legal duty, with no room shared and **no suggested link**, on 29 May as well
+  - Two different legal duties stay separate; a finished duty does not join a new one by itself
   - The scanner reports in `evt_0003`, `evt_0009` and `evt_0019` join by equipment ("scanner" matches "Immigration scanner"); a suggested link from scanner to passports is refused
   - The same equipment word in two different rooms (two aircons) does not join
   - Corridor leak joins by location; 309 deposit and 309 name check stay separate when not linked
@@ -368,6 +388,7 @@ request and extraction types come from Zod with `z.infer`.
   - First call fails, second works → success; both fail → error
   - Invalid entries are retried once, only those entries, with reasons; still invalid → `needs_review`
   - Entries with only a draft failure join the same retry; if it fails again, or comes back worse, the first validated facts are kept with the source excerpt
+  - The correction call also carries the other entries as context, so a missing entry can still be linked; only the requested entries are taken from its answer
   - The correction call itself fails → valid entries kept, the rest `needs_review`
   - No entry with validated facts → error; draft failures alone never cause it; time limit covers all attempts together
 - **You check:** no path turns a failure into an empty handover.
@@ -403,7 +424,7 @@ request and extraction types come from Zod with `z.infer`.
 - **Goal:** clear instructions, with log text kept apart as data.
 - **Files:** `src/adapters/extraction-prompt.ts`, `test/adapters/extraction-prompt.test.ts`
 - **Functions:** `buildExtractionPrompt(entries, corrections) → { system, user, version }`
-- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact.
+- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Remarks about how the log was written are not reports.
 - **Tests:** log text is encoded as JSON data, so it cannot close its own section; log text never appears in `system`; corrections name entry and reason; no sample rooms or guests in the prompt; the prompt is the same for any provider.
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`
@@ -422,7 +443,8 @@ request and extraction types come from Zod with `z.infer`.
 - **Files:** `test/live/sample.live.ts`, `package.json` (`check:live`)
 - **Does:** runs both mornings three times with the configured provider and **no cache**, compares with the step 19 tables, and prints time and tokens. Not part of `npm run check`. Needs your key.
 - **Tests:** the real model is called at least once in every run; refs, state, priority and required flags match in every run; `evt_0026` never has an action.
-- **You check:** time is well under 60 seconds; try your own made-up prose too. Fix differences in the prompt, never in the expected tables.
+- **Also:** one run of both mornings at effort `low`, to compare time and accuracy with `medium`.
+- **You check:** time leaves room for a retry within 120 seconds; try your own made-up prose too. Fix differences in the prompt, never in the expected tables.
 - **Commit:** `test: add live check against sample tables`
 
 ## Step 27. Result cache
@@ -442,6 +464,7 @@ request and extraction types come from Zod with `z.infer`.
 - **Functions:** `listMornings(events, proseText) → string[]`, `renderHandover(handover)`, `renderError(error)`, `submitRequest()`
 - **Tests:** `/` returns the page; no file in `public` contains `innerHTML`, `outerHTML` or `insertAdjacentHTML`.
 - **You check, by hand:**
+  - While waiting, which can take a minute, the page says so and does not look stuck
   - Both mornings; sources open from their item; `resolved_earlier` and `otherText` are collapsed
   - An event containing `<img src=x onerror=...>` shows as text
   - Stop the server and submit: the old handover goes away, the error shows, retry works
@@ -462,7 +485,7 @@ request and extraction types come from Zod with `z.infer`.
 - **Files:** `README.md`
 - **Content:** browser and API URLs, a sample `curl` command, settings, commands.
 - **Tests:** none automated.
-- **You check:** paste the `curl` command from the README exactly as written, for both mornings. Open the page on the public URL.
+- **You check:** paste the `curl` command from the README exactly as written, for both mornings. Open the page on the public URL. Confirm that a request of about a minute is not cut off by Render.
 - **Commit:** `docs: add usage guide`
 
 ## Step 31. Decisions document

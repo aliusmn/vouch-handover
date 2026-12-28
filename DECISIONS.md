@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-7 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-8 are done.
 
 ## Built and skipped
 
@@ -31,9 +31,12 @@ Deliberately skipped:
   entries are undated. We do not guess.
 - Later entries are dropped before anything else is built. For every morning in the sample,
   sending them or leaving them out gave the same result, apart from the count.
+- One trial call on the sample: all 65 quotes were exact, but 1 of 37 entries was missing.
+  Code therefore has to check that every entry is accounted for.
 - An unknown `status` is treated as open, with a warning.
 
 Known limits on unseen input:
+- The first handover for a feed can take about a minute. The trial call took 53 seconds.
 - One malformed event rejects the whole request. This includes an event with no `room`
   field at all (null is fine) and a timestamp without seconds.
 - Night headings are read in English only. Numeric and Chinese dates make a night undated.
