@@ -110,7 +110,7 @@ const PROBLEMS: Record<Correction['reason'], string> = {
 };
 
 // Changes with the instructions and the schema, so old results are never mistaken for new ones.
-const VERSION = createHash('sha256')
+export const PROMPT_VERSION = createHash('sha256')
   .update(SYSTEM)
   .update(JSON.stringify(z.toJSONSchema(extractionSchema)))
   .digest('hex')
@@ -139,5 +139,5 @@ export function buildExtractionPrompt(
       : {}),
   };
   // JSON encoding keeps every text inside its own field, whatever characters it contains.
-  return { system: SYSTEM, user: JSON.stringify(data), version: VERSION };
+  return { system: SYSTEM, user: JSON.stringify(data), version: PROMPT_VERSION };
 }

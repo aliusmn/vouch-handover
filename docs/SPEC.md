@@ -249,7 +249,9 @@ catch every subtle change in meaning, so the source is always one click away.
 
 - Fully validated results are cached in memory. Results with `needs_review` items are not.
 - The key is a hash of the full request, provider, model and prompt version.
-- The cache has a maximum size and is lost on restart.
+- The cache has a maximum size and is lost on restart. When it is full, the result that was not
+  used for the longest time is dropped.
+- Identical requests that arrive at the same moment share one model call.
 
 Limits, configurable by environment variable **(default values)**:
 

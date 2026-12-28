@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import type { ExtractionInput } from '../../src/services/extraction-model.js';
+import { HandoverCache } from '../../src/services/handover-cache.js';
 import { FakeExtractionModel, fails, neverAnswers } from '../fakes/fake-extraction-model.js';
 import { assembleSample } from '../fixtures/assemble.js';
 import { sampleExtraction } from '../fixtures/sample-extraction.js';
@@ -44,6 +45,24 @@ describe('POST /handover', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toContain('application/json');
     expect(response.json()).toEqual(JSON.parse(JSON.stringify(assembleSample(morningDate).handover)));
+  });
+
+  it('uses the cache it is given', async () => {
+    const model = new FakeExtractionModel(answerFor);
+    app = buildApp({
+      logger: false,
+      handover: {
+        model,
+        limits: { maxRequestBytes: MEGABYTE, modelTimeoutMs: 50, requestsPerMinute: 10 },
+        cache: new HandoverCache({ maxResults: 10, modelIdentity: 'test' }),
+      },
+    });
+    const first = await post(sampleRequest('2026-05-30'));
+    const second = await post(sampleRequest('2026-05-30'));
+
+    expect(second.statusCode).toBe(200);
+    expect(second.json()).toEqual(first.json());
+    expect(model.calls).toHaveLength(1);
   });
 
   it('answers an empty feed with a warning, without calling the model', async () => {

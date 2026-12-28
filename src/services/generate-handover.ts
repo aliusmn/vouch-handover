@@ -11,6 +11,7 @@ import type { HandoverRequest } from '../schemas/handover-request.js';
 import type { HandoverResponse } from '../schemas/handover-response.js';
 import { ModelFailedError, ModelTimeoutError, NoValidEntriesError } from './errors.js';
 import type { ExtractionInput, ExtractionModel } from './extraction-model.js';
+import type { HandoverCache } from './handover-cache.js';
 
 const MAX_ATTEMPTS = 2;
 
@@ -18,6 +19,7 @@ export interface GenerateOptions {
   model: ExtractionModel;
   // For all model calls of one request together.
   timeoutMs: number;
+  cache?: HandoverCache;
 }
 
 export interface GeneratedHandover {
@@ -25,6 +27,7 @@ export interface GeneratedHandover {
   decisions: ItemDecision[];
   counts: Timeline['counts'] & { failedValidation: number };
   failures: EntryFailure[];
+  cacheHit: boolean;
 }
 
 // Asks the model and checks the shape of its answer. Throws when there is no usable answer.
@@ -32,7 +35,15 @@ type Ask = (input: Omit<ExtractionInput, 'signal'>) => Promise<Extraction>;
 
 export async function generateHandover(
   request: HandoverRequest,
-  { model, timeoutMs }: GenerateOptions,
+  { cache, ...options }: GenerateOptions,
+): Promise<GeneratedHandover> {
+  const generate = () => generateWithModel(request, options);
+  return cache ? cache.getOrGenerate(request, generate) : generate();
+}
+
+async function generateWithModel(
+  request: HandoverRequest,
+  { model, timeoutMs }: Omit<GenerateOptions, 'cache'>,
 ): Promise<GeneratedHandover> {
   const timeline = normalizeEntries(request);
   const validated =
@@ -44,6 +55,7 @@ export async function generateHandover(
     ...assembleHandover({ request, timeline, validated }),
     counts: { ...timeline.counts, failedValidation: validated.failures.length },
     failures: validated.failures,
+    cacheHit: false,
   };
 }
 

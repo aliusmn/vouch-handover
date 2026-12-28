@@ -4,6 +4,7 @@ import { handoverRoute } from './routes/handover.js';
 import { registerHealthRoute } from './routes/health.js';
 import { registerSampleRoute } from './routes/sample.js';
 import type { ExtractionModel } from './services/extraction-model.js';
+import type { HandoverCache } from './services/handover-cache.js';
 import { trustProxies } from './trusted-proxies.js';
 
 const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
@@ -16,6 +17,7 @@ export interface AppOptions {
   handover?: {
     model: ExtractionModel;
     limits: { maxRequestBytes: number; modelTimeoutMs: number; requestsPerMinute: number };
+    cache?: HandoverCache;
   };
 }
 
@@ -48,11 +50,12 @@ export function buildApp({
   registerHealthRoute(app);
   registerSampleRoute(app);
   if (handover) {
-    const { model, limits } = handover;
+    const { model, limits, cache } = handover;
     void app.register(handoverRoute, {
       model,
       timeoutMs: limits.modelTimeoutMs,
       requestsPerMinute: limits.requestsPerMinute,
+      ...(cache ? { cache } : {}),
     });
   }
 

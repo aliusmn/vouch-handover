@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-26 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-27 are done.
 
 ## Built and skipped
 
@@ -81,6 +81,8 @@ Deliberately skipped:
   empty handover.
 
 Limits on use:
+- Repeated requests are answered from memory, so they are instant, free and identical. After a
+  restart or a new deployment, the model is asked again and the wording may differ.
 - The model's answer may have at most 32,000 tokens. The sample needs about 9,600, so a feed
   several times larger is cut off and gives an error instead of a partial handover.
 - The rate limit is per visitor (10 handovers a minute), kept in memory, and lost on restart.
