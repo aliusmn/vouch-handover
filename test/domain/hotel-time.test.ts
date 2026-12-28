@@ -3,7 +3,6 @@ import {
   addDays,
   formatHotelTime,
   hotelDate,
-  hotelHour,
   isInShift,
   shiftWindow,
 } from '../../src/domain/hotel-time.js';
@@ -56,16 +55,15 @@ describe('isInShift', () => {
   });
 });
 
-describe('hotelDate and hotelHour', () => {
+describe('hotelDate', () => {
   it.each([
-    ['ahead of UTC, already the next day', '2026-03-10T16:30:00Z', '+08:00', '2026-03-11', 0],
-    ['behind UTC, still the previous day', '2026-03-11T02:00:00Z', '-05:00', '2026-03-10', 21],
-    ['a half-hour offset that crosses midnight', '2026-03-10T18:30:00Z', '+05:30', '2026-03-11', 0],
-    ['a negative half-hour offset', '2026-03-11T03:29:00Z', '-03:30', '2026-03-10', 23],
-    ['a year end', '2026-12-31T16:00:00Z', '+08:00', '2027-01-01', 0],
-  ])('%s', (_name, timestamp, timezone, date, hour) => {
+    ['ahead of UTC, already the next day', '2026-03-10T16:30:00Z', '+08:00', '2026-03-11'],
+    ['behind UTC, still the previous day', '2026-03-11T02:00:00Z', '-05:00', '2026-03-10'],
+    ['a half-hour offset that crosses midnight', '2026-03-10T18:30:00Z', '+05:30', '2026-03-11'],
+    ['a negative half-hour offset', '2026-03-11T03:29:00Z', '-03:30', '2026-03-10'],
+    ['a year end', '2026-12-31T16:00:00Z', '+08:00', '2027-01-01'],
+  ])('%s', (_name, timestamp, timezone, date) => {
     expect(hotelDate(at(timestamp), timezone)).toBe(date);
-    expect(hotelHour(at(timestamp), timezone)).toBe(hour);
   });
 });
 
@@ -109,7 +107,6 @@ describe('server timezone', () => {
         results: [
           shiftWindow('2026-03-11', '+08:00'),
           hotelDate(instant, '+08:00'),
-          hotelHour(instant, '+08:00'),
           addDays('2026-03-10', 1),
           formatHotelTime(instant, '+08:00'),
         ],

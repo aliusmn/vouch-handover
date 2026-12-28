@@ -37,6 +37,8 @@ Agreed behavior: docs/SPEC.md. Steps: docs/PLAN.md.
 - Derive types from Zod schemas with z.infer. Do not declare them twice.
 - Small functions with one responsibility and descriptive names.
 - Pass dependencies into buildApp. Do not import the LLM adapter elsewhere.
+- Always remove unused code, in tests too: variables, helpers, imports and exports.
+  This needs no approval in an approved test, as long as no test case changes.
 - Remove duplication when the same rule appears twice. Do not add
   abstractions for cases that do not exist yet.
 - Validate the request body with Zod in the handler. Fastify's default

@@ -20,19 +20,19 @@ export function hotelDate(instant: number, timezone: string): string {
   return toIsoDate(atHotelClock(instant, timezone));
 }
 
-export function hotelHour(instant: number, timezone: string): number {
-  return atHotelClock(instant, timezone).getUTCHours();
-}
-
 export function addDays(date: string, days: number): string {
   return toIsoDate(new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS));
 }
 
 export function formatHotelTime(instant: number, timezone: string): string {
   const clock = atHotelClock(instant, timezone);
-  const month = clock.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
-  const time = clock.toISOString().slice(11, 16);
-  return `${String(clock.getUTCDate())} ${month} ${String(clock.getUTCFullYear())}, ${time}`;
+  return `${formatDate(toIsoDate(clock))}, ${clock.toISOString().slice(11, 16)}`;
+}
+
+export function formatDate(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  const month = day.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+  return `${String(day.getUTCDate())} ${month} ${String(day.getUTCFullYear())}`;
 }
 
 // A Date whose UTC fields read like the hotel's wall clock. Use only its UTC methods.
