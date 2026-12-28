@@ -125,9 +125,9 @@ request and extraction types come from Zod with `z.infer`.
 - **You check:** no local-time `Date` methods (`getHours`, `getDate`) anywhere.
 - **Commit:** `feat: add shift window and hotel time helpers`
 
-## Step 5. Prose parser
+## Step 5. Prose parser (done)
 - **Goal:** split prose into verbatim entries, each with its night.
-- **Files:** `src/domain/parse-prose.ts`, `test/domain/parse-prose.test.ts`
+- **Files:** `src/domain/parse-prose.ts`, `src/domain/night-heading.ts`, `test/domain/parse-prose.test.ts`
 - **Functions:**
   - `parseNightHeading(line, morningDate) → { nightEnding: string|null } | null`
   - `parseProse(text, morningDate) → { entries: { id, text, nightEnding }[], introduction: string[] }`
