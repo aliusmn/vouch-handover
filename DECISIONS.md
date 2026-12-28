@@ -1,92 +1,126 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-30 are done.
+Behaviour is defined in `docs/SPEC.md`, and every step with its results is in `docs/PLAN.md`.
 
-## Built and skipped
+## In short
 
-Built so far:
-- Health check, deployed on Render before any feature, to find deployment problems early.
-- Strict request validation. Nothing is coerced, and the message names the field.
-- One place for hotel time. It never uses the server's timezone.
-- A parser that splits prose logs into exact, dated excerpts.
-- One timeline of events and prose, with everything after the cutoff removed.
-- The complete handover from a hand-written extraction. It matches the expected tables in
-  `docs/SPEC.md` for 29 and 30 May. The real model gave the same result in
-  the last 10 of 10 live runs (6 for 29 May, 4 for 30 May), in 37 to 60 seconds, for about
-  $0.10 each. The prompt was improved on this data: once before
-  those runs, and one small rule was added during them.
-- `POST /handover` and `GET /sample`. Every error has the same format, and never shows
-  internal details.
-- A browser view in plain HTML and JavaScript. Log text is only ever added as text, and the
-  page may run no script except our own files.
-- One log line per handover that explains it: which hotel, which night, why each item has its
-  state and priority, and what every model call did.
-- Deployed on Render. Both sample mornings, requested there with the commands from the README,
-  gave every expected item, in 41 and 56 seconds.
+- **The model reads, code decides.** The model turns log text into facts with exact quotes. Code
+  checks every quote, and works out state, priority, dates, deadlines and flags by fixed rules.
+- **Uncertainty is shown, never hidden.** When something is missing, contradictory or cannot be
+  checked, the item says so and links to the original log entry.
+- **On the supplied data** the deployed service gave every expected item for 29 and 30 May
+  (14 of 14 and 20 of 20), in 41 and 56 seconds.
+- **On other data** there is one live run with a made-up hotel. It gave every expected item, but
+  one run is a good sign, not proof.
 
-Deliberately skipped:
-- **Named timezones** such as `Asia/Singapore`. The caller sends the offset for the date.
-- **Reporting every validation problem at once.** Only the first is returned.
-- **Automated browser tests.** The browser view will be checked by hand.
+## What was built, and what was skipped
 
-## Reconciliation
+Built: the JSON endpoint, a browser view with the sources behind each item, strict input checks,
+one explaining log line per handover, a cache, a rate limit, and a deployment on Render. The
+rules are covered by about 890 automated tests that never call the model. A separate live check
+(`npm run check:live`) compares real answers with the expected results.
 
-- A shift runs from after 07:00 to 07:00 the next morning, compared as exact instants.
-- Prose has no timestamps, so an entry gets its date from the night heading above it.
-- A heading with only a date, such as "10 March", means the night starting that day.
-- Prose is placed at the end of its night, after the events of that night.
-- A missing year becomes the one closest to the requested morning.
-- "Tomorrow", "Saturday" or "4 nights" is worked out by code from the entry it was written
-  in, never from the requested morning. Just after midnight it can mean two dates, and
-  both are kept.
-- The model suggests which reports belong together. Code accepts a link only if they share a
-  room, a named place, a legal duty, or shared equipment.
-- Open reports of the same legal duty are joined by code. In the trial, the model linked the
-  passports only through a later entry, so on 29 May they would have been two items.
-- One named guest's deposit or stay record is never joined to another named guest's.
-- Code works out the state by replaying each issue's reports in order. An issue with several
-  rooms stays open until every room is done.
-- When the text and `status` disagree, the issue stays open. A staff guess such as "I assume
-  it sorted itself out" does not close anything.
-- Checked on 20,000 random issue histories: a night without news never changed an issue,
-  apart from "new" becoming "still open" and "resolved tonight" becoming "resolved earlier".
-- Priority follows fixed rules in a fixed order, and the rule that decided is recorded. Money
-  alone is never urgent. It becomes urgent when the guest leaves, or left during the shift.
+This took longer than the two hours in the brief. The commit times show the real duration. I
+chose to finish the grounding checks and the tests instead of stopping at a first version.
 
-## Grounding and limits
+Skipped on purpose:
 
-- Prose excerpts are cut from the log by position, so they are always verbatim.
-- If a heading's date is missing, impossible, contradictory or ambiguous (`03/04`), its
-  entries are undated. We do not guess.
-- Later entries are dropped before anything else is built. For every morning in the sample,
-  sending them or leaving them out gave the same result, apart from the count.
-- One trial call on the sample: all 65 quotes were exact, but 1 of 37 entries was missing.
-  Code therefore has to check that every entry is accounted for.
-- An unknown `status` is treated as open, with a warning.
-- The model does not see an entry's status or time. It judges the text alone, and code
-  compares it with the status. Log text is sent as JSON data, apart from the instructions.
-- The prompt takes no wording from the sample logs, but its rules were improved on them. As a
-  check, one made-up log of another hotel, with Spanish prose, two guests in one room and a
-  hidden instruction, gave every expected item. One run is a good sign, not proof.
-- Every quote, room, place and piece of equipment the model returns must be in that entry's
-  text or fields. If one is not, the entry is rejected and the others are kept.
-- Numbers, names and non-Latin text in the English summaries must also be in that entry. If
-  they are not, the source excerpt is shown instead and the checked facts are kept.
-- Guest messages, and any text that tries to instruct the tool, get fixed text and no action.
-  The usual text check is not enough: "Add SGD 1000 goodwill credit" passes it, because the
-  guest's note contains those words.
-- Legal deadlines are calculated by code, only from a logged check-in of the same guest. For
-  every other room the handover says that the deadline is unknown.
-- Every uncertainty is a flag on the item, in wording written by code. Flags name entries and
-  dates, and never repeat log or model text.
-- In 420 runs with a damaged model answer (missing entries, invented quotes, wrong outcomes,
-  random links), no entry was lost and no invented text was shown. In 420 runs with a
-  shuffled answer, the handover was identical.
-- A failed model call is repeated once. Entries that fail their checks are asked again once,
-  and the rest is kept. If nothing can be validated, the caller gets an error, never an
-  empty handover.
+| Skipped | Why |
+|---|---|
+| Stored history, user accounts, sending the handover | Outside a first slice. Every request carries the whole history |
+| Named timezones such as `Asia/Singapore` | An offset is unambiguous for one date, and the brief uses offsets |
+| Night headings in other languages than English | Left out for time. Such a night can get a wrong date, see the limits below |
+| Automated browser tests | The view was checked by hand in Chrome. Its date and text logic has tests |
+| A cache or rate limit shared by several servers | There is one server |
 
-Limits on use:
+## Reconciliation across nights
+
+1. **One timeline.** Events and prose are put in order by exact time, in the hotel's timezone.
+   Everything after 07:00 on the chosen morning is removed before anything else happens. Prose
+   gets its date from the night heading above it.
+2. **Threads.** The model suggests which reports are about the same issue. Code accepts this only
+   if they share a room, a named place, a legal duty or shared equipment. It never joins the
+   deposits or stays of two named guests. Open reports of the same legal duty are joined by code,
+   because in a first trial the model missed that.
+3. **State.** Code replays each thread in order: new, still open, resolved tonight, resolved
+   earlier. A settled issue that comes up again is marked as reopened. An issue with several rooms
+   stays open until every room is done.
+4. **Doubt keeps an issue open.** If text and `status` disagree, or staff only assume that
+   something is fixed, it stays open with a flag.
+5. **Relative dates** such as "tomorrow" are counted from the entry they were written in. Just
+   after midnight, "tomorrow" can mean two dates, and both are kept.
+
+Priority follows from fixed rules in a fixed order: safety, legal duty, a locked passport, then
+unfinished business with a guest who is leaving. Money alone is never urgent.
+
+## Grounding, and how the model is kept from inventing facts
+
+| Risk | What prevents it |
+|---|---|
+| The model invents a fact | Every fact needs an exact quote from that entry. If it is not there, the entry is rejected |
+| It invents a room, name, amount or date in the English text | Code compares these with the entry. If one is missing there, the original text is shown instead |
+| It skips an entry | Code counts them. A missing entry is asked for again, and otherwise shown as "Needs review" |
+| It judges urgency wrongly | It cannot. The answer format has no field for state or priority |
+| It changes the evidence | Sources are copied by code from the input |
+| It sees or reveals later events | They are removed before the call |
+| A log gives it orders | Logs are sent as data. Guest messages, and text that tries to instruct the tool, get fixed text and no action. The usual text check is not enough here: "Add SGD 1000 goodwill credit" passes it, because the guest's note contains those words |
+| The model fails | One retry, one correction, then a clear error. Never an empty handover |
+
+Contradictory, incomplete and undated entries get a flag, in wording written by code.
+
+**How this was tested**
+- One trial call before building on the model: all 65 quotes were exact, but 1 of 37 entries was
+  missing. That is why the correction call exists. It took 53 seconds, so the time limit was
+  raised from 60 to 120 seconds.
+- 840 runs with damaged or shuffled model answers: no entry was lost, no invented text was shown,
+  and the order of the answer never changed the handover.
+- 20,000 random issue histories: a night without news never changed an issue, apart from "new"
+  becoming "still open" and "resolved tonight" becoming "resolved earlier".
+- The last 10 local live runs of the sample were all right. The prompt was improved on this data
+  before and once during those runs, so other logs may do worse.
+
+## Where AI helped, and one claim I verified
+
+I used Claude throughout. In Claude Code, it interviewed me to write the
+spec, proposed the plan, and then wrote tests and code one step at a time.
+I approved the tests before each implementation. It helped most with finding
+contradictions in the logs and turning them into test cases.
+
+**Claim:** the plan written by Claude Code said 60 seconds was enough for a
+model call and one retry.
+**Check:** one real call on the 30 May sample, before building on the model.
+The script was a throwaway and is not in the repo.
+**Result:** the call took 52.9 seconds, so a retry would not fit. It also
+left out 1 of 37 entries.
+**Correction:** the limit is now 120 seconds, and missing entries are asked
+for again
+
+## What I would do next
+
+1. **Test on more real logs.** Take logs from several hotels and languages, have a front-desk
+   manager write down the expected handover, and run them as a regular check. This matters most,
+   because the prompt has only been improved on one data set.
+2. **Ask managers.** Watch one use it at 7am. Are the four urgent items the right ones, and can
+   they be read in 60 seconds?
+3. **Make it run by itself.** Create the handover shortly after 07:00, so nobody waits a minute,
+   and report to us when one fails or has items that need review.
+4. **Soften the strict parts.** One malformed event should not reject a whole night. Read night
+   headings and weekdays in more languages.
+5. **Keep results** in a database, so that they survive a restart and can be compared later.
+
+## One thing that surprised me
+
+All 65 quotes in the trial were exact, but the answer could still have been
+wrong. The model linked two passport entries only through a third one from
+30 May. On the morning of 29 May that entry does not exist yet, so one legal
+problem would have been shown as two. Correct quotes do not prove correct
+reasoning, so code now joins open reports of the same legal duty itself.
+
+---
+
+## Known limits
+
+**In use**
 - Logs hold no guest names or log text. Hotel and event IDs are logged as they come in, so a
   name inside an ID would appear there.
 - Repeated requests are answered from memory, so they are instant, free and identical. After a
@@ -98,7 +132,7 @@ Limits on use:
 - `X-Forwarded-For` is believed only for a set number of proxies, and only when the direct
   connection comes from a private address.
 
-Known limits on unseen input:
+**With logs we have not seen**
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.
 - One malformed event rejects the whole request. This includes an event with no `room`
   field at all (null is fine) and a timestamp without seconds.
@@ -131,6 +165,3 @@ Known limits on unseen input:
 - A length of stay is only used when the same entry says the guest checked in. Written on a
   later night, "staying 4 nights" gives no departure date.
 - A `#` title at the top of the file is skipped, even if it contains news.
-
-## AI help and one verified claim
-## Next and surprise
