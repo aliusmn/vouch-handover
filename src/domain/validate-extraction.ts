@@ -121,8 +121,12 @@ function checkDraft(
     : null;
 }
 
-function reportId(entryId: string, index: number): string {
+export function reportId(entryId: string, index: number): string {
   return `${entryId}#${String(index)}`;
+}
+
+export function entryIdOf(reportId: string): string {
+  return reportId.replace(/#\d+$/, '');
 }
 
 function findFailure(entry: LogEntry, answers: ExtractedEntry[]): FailureReason | null {

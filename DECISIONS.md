@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-19 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-20 are done.
 
 ## Built and skipped
 
@@ -66,6 +66,9 @@ Deliberately skipped:
 - In 420 runs with a damaged model answer (missing entries, invented quotes, wrong outcomes,
   random links), no entry was lost and no invented text was shown. In 420 runs with a
   shuffled answer, the handover was identical.
+- A failed model call is repeated once. Entries that fail their checks are asked again once,
+  and the rest is kept. If nothing can be validated, the caller gets an error, never an
+  empty handover.
 
 Known limits on unseen input:
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.

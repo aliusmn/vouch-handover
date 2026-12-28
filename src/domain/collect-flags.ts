@@ -5,7 +5,7 @@ import { evaluateReport, type HandoverContext, type ThreadState } from './comput
 import { findRelevantReports, GUEST_BUSINESS } from './decide-priority.js';
 import { formatDate, hotelDate } from './hotel-time.js';
 import { resolveDates } from './resolve-dates.js';
-import type { Report } from './validate-extraction.js';
+import { entryIdOf, type Report } from './validate-extraction.js';
 
 export interface FlagInput {
   state: ThreadState;
@@ -196,8 +196,8 @@ function findNotConfirmed(thread: Thread, context: HandoverContext): Flag | null
 
 function findPossiblyRelated({ possiblyRelatedTo }: Thread): Flag | null {
   if (possiblyRelatedTo.length === 0) return null;
-  // A thread is named after its first report, such as "e1#0" for entry "e1".
-  const entryIds = possiblyRelatedTo.map((id) => id.replace(/#\d+$/, ''));
+  // A thread is named after its first report.
+  const entryIds = possiblyRelatedTo.map(entryIdOf);
   return {
     code: 'possibly_related',
     message: `This may be connected to: ${[...new Set(entryIds)].join(', ')}.`,

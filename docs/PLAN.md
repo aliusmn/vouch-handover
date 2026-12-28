@@ -383,12 +383,12 @@ What later steps must handle:
 
 # Part C: Service and model
 
-## Step 20. Handover service with a fake model
+## Step 20. Handover service with a fake model (done)
 - **Goal:** orchestration, retries and time limit.
-- **Files:** `src/services/extraction-model.ts` (interface), `src/services/generate-handover.ts`, `src/services/errors.ts`, `test/fakes/fake-extraction-model.ts`, `test/services/generate-handover.test.ts`
+- **Files:** `src/services/extraction-model.ts` (interface), `src/services/generate-handover.ts`, `src/services/errors.ts`, `src/domain/correct-extraction.ts`, `test/fakes/fake-extraction-model.ts`, `test/services/generate-handover.test.ts`
 - **Functions:**
   - `ExtractionModel.extract({ entries, corrections, signal }) → Promise<unknown>`
-  - `generateHandover(request, { model, timeoutMs }) → Promise<{ handover, decisions, counts }>`
+  - `generateHandover(request, { model, timeoutMs }) → Promise<{ handover, decisions, counts, failures }>`
   - Throws `ModelFailedError`, `ModelTimeoutError` or `NoValidEntriesError`
 - **Tests:**
   - Empty feed → warning, and the model is never called
@@ -397,6 +397,7 @@ What later steps must handle:
   - Invalid entries are retried once, only those entries, with reasons; still invalid → `needs_review`
   - Entries with only a draft failure join the same retry; if it fails again, or comes back worse, the first validated facts are kept with the source excerpt
   - The correction call also carries the other entries as context, so a missing entry can still be linked; only the requested entries are taken from its answer
+  - For a bad summary only the new wording is taken; for a corrected entry its new links replace the old ones
   - The correction call itself fails → valid entries kept, the rest `needs_review`
   - No entry with validated facts → error; draft failures alone never cause it; time limit covers all attempts together
 - **You check:** no path turns a failure into an empty handover.
@@ -484,6 +485,7 @@ What later steps must handle:
 - **Goal:** answer which hotel, which night and why from the logs alone.
 - **Files:** `src/services/handover-log.ts`, `src/routes/handover.ts`, `test/integration/logging.test.ts`
 - **Functions:** `buildLogRecord({ request, result, requestId, provider, model, durationMs }) → LogRecord`
+- **Also:** the service reports each model call with its purpose (first, retry, correction), result (ok, failed, wrong shape, timed out) and duration, on success and on error. Without this, a failed correction is invisible.
 - **Tests:** all fields in SPEC §11 present; one decision per item with its rule; failures log entry ID and reason; no guest name, log text or key on success *or* on error.
 - **You check:** pick one item and explain its priority using only the log.
 - **Commit:** `feat: log handover decisions`
