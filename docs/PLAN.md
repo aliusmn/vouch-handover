@@ -82,7 +82,7 @@ request and extraction types come from Zod with `z.infer`.
 
 # Part A: Foundation
 
-## Step 1. Project setup and health check
+## Step 1. Project setup and health check (done)
 - **Goal:** a server that starts, with types, lint and tests in one command.
 - **Files:** `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.build.json`, `eslint.config.js`, `vitest.config.ts`, `src/app.ts`, `src/server.ts`, `src/routes/health.ts`, `test/integration/health.test.ts`
 - **Functions:**
@@ -92,14 +92,14 @@ request and extraction types come from Zod with `z.infer`.
 - **You check:** `npm run dev`, then curl `/health`. `strict` and `noUncheckedIndexedAccess` are on; lint bans `any` and `!`. `npm run build` puts no tests in `dist`.
 - **Commit:** `chore: set up Fastify, TypeScript and health check`
 
-## Step 2. Deploy the health check
+## Step 2. Deploy the health check (done)
 - **Goal:** a public URL from the start, so deployment problems show up early.
 - **Files:** `README.md` (how to run and deploy, with the Render settings)
 - **Tests:** none automated. Run `npm run build` and start from `dist` locally first.
 - **You check:** you create the Render service and push. Curl `/health` on the public URL, and note cold-start time. Later pushes to `main` deploy automatically.
 - **Commit:** `chore: deploy health check to Render`
 
-## Step 3. Request validation
+## Step 3. Request validation (done)
 - **Goal:** accept only valid input, never coerce.
 - **Files:** `src/schemas/handover-request.ts`, `test/schemas/handover-request.test.ts`
 - **Functions:** `parseHandoverRequest(input: unknown) → { ok: true, value: HandoverRequest } | { ok: false, message }`
