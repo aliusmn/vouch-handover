@@ -126,6 +126,13 @@ describe('action', () => {
     expect(run([event('e1')], { e1: [{ action }] }).handover.items[0]?.action).toBe(action);
   });
 
+  it('covers every open room, although the latest report names only some', () => {
+    expect(assembleSample('2026-05-29').handover.items[0]?.action).toBe(
+      'Room 204: Scan and submit the passport. Rooms 207, 210, 211: Scan and submit the passports.',
+    );
+    expect(assembleSample('2026-05-30').handover.items[0]?.action).toBe('Submit the passports.');
+  });
+
   it('is left out when the latest report asks for nothing', () => {
     const { handover } = run([event('e1'), second], { e1: [{ action }], e2: [{}] }, { links: linked });
 

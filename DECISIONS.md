@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-25 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-26 are done.
 
 ## Built and skipped
 
@@ -11,8 +11,10 @@ Built so far:
 - A parser that splits prose logs into exact, dated excerpts.
 - One timeline of events and prose, with everything after the cutoff removed.
 - The complete handover from a hand-written extraction. It matches the expected tables in
-  `docs/SPEC.md` for 29 and 30 May. The real model has not been checked against
-  these tables yet.
+  `docs/SPEC.md` for 29 and 30 May. The real model gave the same result in
+  the last 10 of 10 live runs (6 for 29 May, 4 for 30 May), in 37 to 60 seconds, for about
+  $0.10 each. The prompt was improved on this data: once before
+  those runs, and one small rule was added during them.
 - `POST /handover` and `GET /sample`. Every error has the same format, and never shows
   internal details.
 
@@ -57,8 +59,9 @@ Deliberately skipped:
 - An unknown `status` is treated as open, with a warning.
 - The model does not see an entry's status or time. It judges the text alone, and code
   compares it with the status. Log text is sent as JSON data, apart from the instructions.
-- The prompt takes no wording from the sample logs. Its rules were still shaped by a trial on
-  that sample, so logs we have not seen may do worse.
+- The prompt takes no wording from the sample logs, but its rules were improved on them. As a
+  check, one made-up log of another hotel, with Spanish prose, two guests in one room and a
+  hidden instruction, gave every expected item. One run is a good sign, not proof.
 - Every quote, room, place and piece of equipment the model returns must be in that entry's
   text or fields. If one is not, the entry is rejected and the others are kept.
 - Numbers, names and non-Latin text in the English summaries must also be in that entry. If
@@ -106,6 +109,8 @@ Known limits on unseen input:
 - It also rejects some correct rewording, such as "9 pm" for 21:00. The source is shown then.
 - An instruction to the tool inside a prose log is only recognised if the model reports it.
   It still cannot set a state or a priority.
+- A weekday or month from a log in another language cannot be checked in the English summary,
+  so it is left out: "el miércoles" became "a visit is scheduled". The source shows the day.
 - Numbers written as words, such as "four nights", are not compared with the model's number.
 - When a stay is extended, the old departure date is kept as well. The item is urgent on both
   mornings and is flagged as ambiguous.

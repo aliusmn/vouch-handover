@@ -449,14 +449,26 @@ What later steps must handle:
 - **You check:** the shared suite takes any adapter and names no provider. `POST /handover` now works on the public URL.
 - **Commit:** `feat: extract facts with Anthropic model`
 
-## Step 26. Live check
+## Step 26. Live check (done)
 - **Goal:** show that the real model reproduces the expected tables, repeatedly.
-- **Files:** `test/live/sample.live.ts`, `package.json` (`check:live`)
+- **Files:** `test/live/sample.live.ts`, `test/live/unseen.live.ts` (a made-up second hotel), `test/live/live-run.ts`, `vitest.live.config.ts`, `package.json` (`check:live`), `src/adapters/extraction-prompt.ts`, `src/domain/assemble-handover.ts`
 - **Does:** runs both mornings three times with the configured provider and **no cache**, compares with the step 19 tables, and prints time and tokens. Not part of `npm run check`. Needs your key.
 - **Tests:** the real model is called at least once in every run; refs, state, priority and required flags match in every run; `evt_0026` never has an action, and is the only item with `suspicious_content`.
 - **Also:** one run of both mornings at effort `low`, to compare time and accuracy with `medium`.
 - **You check:** time leaves room for a retry within 120 seconds; try your own made-up prose too. Fix differences in the prompt, never in the expected tables.
 - **Commit:** `test: add live check against sample tables`
+
+**Results, 28 December 2026** (`claude-sonnet-5-6`, no cache)
+
+| Round | Runs | Result |
+|---|---|---|
+| First prompt, `medium` | 3 + 3 | 29 May all right. 30 May right once; twice `evt_0006` was missing as evidence |
+| First prompt, `low` | 1 + 1 | The same difference. Only a few seconds faster, so `medium` stays |
+| Second prompt | 3 + 3 | All right, 37 to 60 seconds, two runs used a correction |
+| Final prompt and action rule | 3 + 1 | All right, 41 to 51 seconds |
+| Made-up hotel, Spanish prose | 1 | All 7 items written down beforehand were right. An eighth, a broken card terminal, was missing from my list, not from the handover |
+
+A handover of the sample costs about $0.10.
 
 ## Step 27. Result cache
 - **Goal:** the same input gives the same handover without paying twice.

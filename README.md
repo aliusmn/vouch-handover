@@ -31,6 +31,7 @@ A healthy server answers `{"status":"ok"}`.
 | Command | What it does |
 |---|---|
 | `npm run check` | Types, lint and tests |
+| `npm run check:live` | Compares real model answers with the expected results. Costs about $0.70. See `test/live` for ways to run less |
 | `npm run build` | Compiles to `dist` |
 | `npm start` | Runs the compiled server |
 

@@ -4,7 +4,12 @@ import { buildThreads, type Thread } from './build-threads.js';
 import { checkDeadlines } from './check-deadlines.js';
 import { collectFlags, dependsOnDeparture, findDateUnknown } from './collect-flags.js';
 import { composeItemText, describeLoggedAt, nameRooms, quoteEntry } from './compose-text.js';
-import { computeState, evaluateReport, type HandoverContext } from './compute-state.js';
+import {
+  computeState,
+  evaluateReport,
+  findOpenRooms,
+  type HandoverContext,
+} from './compute-state.js';
 import { decidePriority, PRIORITY_RULES, type PriorityRule } from './decide-priority.js';
 import { findDeparture, hasLeftThisShift } from './find-departure.js';
 import { describeGuestMessage, isGuestMessage } from './guest-message.js';
@@ -105,7 +110,7 @@ function buildItem(thread: Thread, context: HandoverContext): DecidedItem {
   // An entry that only gives a departure date is evidence when that date changed the result.
   const usesDeparture =
     isUrgentByDate || (hasDateFlag && dependsOnDeparture(thread, context));
-  const action = state.isOpen ? findAction(thread, context) : null;
+  const action = state.isOpen ? findAction(thread, shownReports, context) : null;
 
   return {
     rule,
@@ -136,9 +141,24 @@ function describeDeparture(dates: string[]): string {
   return `The guest is due to leave on ${dates.map(formatDate).join(' or ')}.`;
 }
 
-// Only the latest open report counts: "repair the aircon" is out of date once a repair is booked.
-function findAction({ reports }: Thread, context: HandoverContext): string | null {
-  return reports.findLast((report) => evaluateReport(report, context)?.isOpen)?.action ?? null;
+// The latest open report counts: "repair the aircon" is out of date once a repair is booked. If it
+// does not cover every open room, the other shown reports add what their rooms still need.
+function findAction(
+  thread: Thread,
+  shownReports: Report[],
+  context: HandoverContext,
+): string | null {
+  const isOpen = (report: Report) => evaluateReport(report, context)?.isOpen === true;
+  const latest = thread.reports.findLast(isOpen);
+  const openRooms = findOpenRooms(thread, context);
+  if (!latest || openRooms.every((room) => latest.rooms.includes(room))) {
+    return latest?.action ?? null;
+  }
+
+  const actions = shownReports.filter(isOpen).flatMap(({ action, rooms }) =>
+    action === null ? [] : [nameRooms(action, rooms.filter((room) => openRooms.includes(room)))],
+  );
+  return actions.length > 0 ? actions.join(' ') : null;
 }
 
 // For an entry without validated facts. Only its date and status are used.
