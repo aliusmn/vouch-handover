@@ -37,6 +37,10 @@ describe('the browser view', () => {
     }
   });
 
+  it('hides the running seconds from screen readers, which would repeat them every second', async () => {
+    expect((await get('/')).body).toMatch(/<p id="elapsed"[^>]*aria-hidden="true"/);
+  });
+
   it('forbids scripts from anywhere else, and scripts inside the page', async () => {
     const policy = String((await get('/')).headers['content-security-policy']);
 

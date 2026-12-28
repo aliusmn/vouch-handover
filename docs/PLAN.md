@@ -481,10 +481,10 @@ A handover of the sample costs about $0.10.
 
 # Part D: Usable and documented
 
-## Step 28. Browser view
+## Step 28. Browser view (done)
 - **Goal:** choose a morning, read it in 60 seconds, open the evidence.
-- **Files:** `public/index.html`, `public/app.js`, `public/styles.css`, `src/app.ts` (static files), `test/integration/browser-view.test.ts`
-- **Functions:** `listMornings(events, proseText) → string[]`, `renderHandover(handover)`, `renderError(error)`, `submitRequest()`
+- **Files:** `public/index.html`, `public/app.js`, `public/render.js`, `public/mornings.js`, `public/headline.js`, `public/styles.css`, `src/routes/browser-view.ts`, `src/app.ts`, `eslint.config.js`, `test/integration/browser-view.test.ts`, `test/public/`
+- **Functions:** `listMornings(events, timezone) → string[]`, `formatDay(date)`, `splitHeadline(text) → { headline, rest }`, `renderHandover(handover) → elements`
 - **Tests:** `/` returns the page; no file in `public` contains `innerHTML`, `outerHTML` or `insertAdjacentHTML`.
 - **You check, by hand:**
   - While waiting, which can take a minute, the page says so and does not look stuck
@@ -493,6 +493,7 @@ A handover of the sample costs about $0.10.
   - Stop the server and submit: the old handover goes away, the error shows, retry works
   - Change the date twice quickly: only the last answer is shown
   - Set the computer to another timezone: the dates do not change
+- **Checked in Chrome with a fake model:** everything above except the last point, which only the automated tests cover. Phone width was imitated inside the page.
 - **Commit:** `feat: add browser view`
 
 ## Step 29. Structured logs

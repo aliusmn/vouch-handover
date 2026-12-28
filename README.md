@@ -1,7 +1,7 @@
 # Night-Shift Handover
 
 A service that turns hotel night logs into an action-first morning handover.
-Only the health check exists so far. See `docs/PLAN.md` for progress.
+See `docs/SPEC.md` for how it behaves and `docs/PLAN.md` for progress.
 
 Public URL: https://vouch-handover.onrender.com
 
@@ -25,6 +25,9 @@ curl http://localhost:3000/health
 ```
 
 A healthy server answers `{"status":"ok"}`.
+
+Open http://localhost:3000 for the browser view. It starts with the sample data. Each new
+handover asks the real model, which takes about a minute and costs about $0.10.
 
 ## Checks
 

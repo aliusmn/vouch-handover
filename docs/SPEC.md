@@ -269,7 +269,11 @@ On Render, the client IP must be read through its proxy, or all users share one 
 
 - Plain HTML and JavaScript, using `POST /handover`.
 - The sample is preloaded. The manager can paste other JSON and prose.
-- Offered mornings come from dates in the data. Any other date can be typed.
+- Offered mornings run from the first to the last event in the data. Any other date can be typed
+  after choosing "Another date".
+- A handover is created only when the manager asks for it, because each one costs money.
+- The number of items in each group stands at the top. The first sentence of an item is its
+  headline, and the action stands apart from the text.
 - `otherText` is shown collapsed, below the items.
 - Each item opens to show its original sources. All text is rendered with `textContent`.
 - Loading and failure are clearly shown. A failed request never leaves an old handover

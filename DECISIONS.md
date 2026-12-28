@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-27 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-28 are done.
 
 ## Built and skipped
 
@@ -17,6 +17,8 @@ Built so far:
   those runs, and one small rule was added during them.
 - `POST /handover` and `GET /sample`. Every error has the same format, and never shows
   internal details.
+- A browser view in plain HTML and JavaScript. Log text is only ever added as text, and the
+  page may run no script except our own files.
 
 Deliberately skipped:
 - **Named timezones** such as `Asia/Singapore`. The caller sends the offset for the date.

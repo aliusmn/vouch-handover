@@ -14,6 +14,7 @@ const page = {
   start: byId('start'),
   loading: byId('loading'),
   loadingMessage: byId('loading-message'),
+  elapsed: byId('elapsed'),
   error: byId('error'),
   errorMessage: byId('error-message'),
   retry: byId('retry'),
@@ -152,14 +153,15 @@ function startRequest(message) {
   forgetHandover();
   const request = new AbortController();
   const started = Date.now();
-  const showProgress = () => {
-    const seconds = Math.floor((Date.now() - started) / 1000);
-    page.loadingMessage.textContent = seconds > 2 ? `${message} ${seconds} seconds so far.` : message;
+  const showElapsed = () => {
+    page.elapsed.textContent = `${Math.floor((Date.now() - started) / 1000)} seconds so far`;
   };
-  showProgress();
+  // Kept apart from the seconds, so that screen readers announce it only once.
+  page.loadingMessage.textContent = message;
+  showElapsed();
   page.loading.hidden = false;
   page.start.hidden = true;
-  request.timer = setInterval(showProgress, 1000);
+  request.timer = setInterval(showElapsed, 1000);
   current = request;
   return request;
 }
