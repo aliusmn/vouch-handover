@@ -50,6 +50,8 @@ Known limits on unseen input:
 - If a hotel uses date-only headings to mean the morning, its entries land one day late.
 - Undated prose and the file introduction cannot be checked against the cutoff.
 - An event with a blank description is not shown as an item. It is only named in a warning.
+- A length of stay is only used when the same entry says the guest checked in. Written on a
+  later night, "staying 4 nights" gives no departure date.
 - A `#` title at the top of the file is skipped, even if it contains news.
 
 ## AI help and one verified claim

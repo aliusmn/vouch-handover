@@ -310,6 +310,7 @@ What later steps must handle:
   - A different guest in the same room does not supply the date
   - Unnamed guest → own reports only; no departure → empty
   - A guest message does not supply dates for another item
+  - A length of stay counts only when the same report has a `check_in` fact; "staying 4 nights" written on a later night gives no date
 - **You check:** disagreeing dates are all kept, never resolved by guessing.
 - **Commit:** `feat: find plausible departure dates`
 
@@ -424,7 +425,7 @@ What later steps must handle:
 - **Goal:** clear instructions, with log text kept apart as data.
 - **Files:** `src/adapters/extraction-prompt.ts`, `test/adapters/extraction-prompt.test.ts`
 - **Functions:** `buildExtractionPrompt(entries, corrections) → { system, user, version }`
-- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Remarks about how the log was written are not reports.
+- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact.
 - **Tests:** log text is encoded as JSON data, so it cannot close its own section; log text never appears in `system`; corrections name entry and reason; no sample rooms or guests in the prompt; the prompt is the same for any provider.
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`
