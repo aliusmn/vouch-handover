@@ -94,7 +94,7 @@ request and extraction types come from Zod with `z.infer`.
 
 ## Step 2. Deploy the health check
 - **Goal:** a public URL from the start, so deployment problems show up early.
-- **Files:** `render.yaml`, `README.md` (how to run and deploy)
+- **Files:** `README.md` (how to run and deploy, with the Render settings)
 - **Tests:** none automated. Run `npm run build` and start from `dist` locally first.
 - **You check:** you create the Render service and push. Curl `/health` on the public URL, and note cold-start time. Later pushes to `main` deploy automatically.
 - **Commit:** `chore: deploy health check to Render`
