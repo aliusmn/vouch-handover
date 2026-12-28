@@ -358,12 +358,12 @@ What later steps must handle:
 - **You check:** no flag message contains model text.
 - **Commit:** `feat: flag uncertain items`
 
-## Step 19. Assemble, and prove it on the sample
+## Step 19. Assemble, and prove it on the sample (done)
 - **Goal:** the complete handover from a hand-written extraction. **Core logic is done here.**
-- **Files:** `src/schemas/handover-response.ts`, `src/domain/assemble-handover.ts`, `test/domain/assemble-handover.test.ts`, `test/fixtures/sample-extraction.ts`, `test/fixtures/expected-handovers.ts`, `test/domain/sample-handover.test.ts`
+- **Files:** `src/schemas/handover-response.ts`, `src/domain/assemble-handover.ts`, `src/domain/compose-text.ts`, `test/domain/assemble-handover.test.ts`, `test/fixtures/sample-extraction.ts`, `test/fixtures/expected-handovers.ts`, `test/fixtures/sample-request.ts`, `test/fixtures/assemble.ts`, `test/domain/sample-handover.test.ts`
 - **Functions:**
-  - `composeItemText(thread, entries, deadlineSentences) → string`
-  - `buildFallbackItem(entry, window) → HandoverItem` (`needs_review`)
+  - `composeItemText(thread, { isOpen, extraSentences }, context) → { text, shownReports }`
+  - `buildFallbackItem(entry, context)` (`needs_review`, not exported)
   - `assembleHandover({ request, timeline, validated }) → { handover: HandoverResponse, decisions: ItemDecision[] }`
 - **Tests:**
   - Every row of both SPEC §12 tables: refs, state, priority, flags
@@ -371,7 +371,8 @@ What later steps must handle:
   - Every item has refs, every ref is in `sources`, every source is verbatim
   - Every entry before the cutoff is in an item, `otherText` or a warning
   - Greetings and the file introduction are in `otherText`, verbatim, and never in `warnings`
-  - Order is `act`, `pending`, `fyi`
+  - Order is `act`, `pending`, `fyi`, then what was finished earlier
+  - A closed issue shows only how it ended; an item that is urgent because the guest leaves says so
   - A failed entry becomes a `needs_review` item and the others are unaffected
   - A failed summary shows the source excerpt with its log date and `needs_review`; state, priority and refs equal those of the passing version
   - Scanner and passports are separate items on both mornings. Scanner: `still_open`, `pending`, then `newly_resolved`, `fyi` with all three refs. Passports: `act` on both

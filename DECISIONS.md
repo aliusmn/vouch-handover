@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-18 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-19 are done.
 
 ## Built and skipped
 
@@ -10,6 +10,8 @@ Built so far:
 - One place for hotel time. It never uses the server's timezone.
 - A parser that splits prose logs into exact, dated excerpts.
 - One timeline of events and prose, with everything after the cutoff removed.
+- The complete handover from a hand-written extraction. It matches the expected tables in
+  `docs/SPEC.md` for 29 and 30 May. The real model is not connected yet.
 
 Deliberately skipped:
 - **Named timezones** such as `Asia/Singapore`. The caller sends the offset for the date.
@@ -61,6 +63,9 @@ Deliberately skipped:
   every other room the handover says that the deadline is unknown.
 - Every uncertainty is a flag on the item, in wording written by code. Flags name entries and
   dates, and never repeat log or model text.
+- In 420 runs with a damaged model answer (missing entries, invented quotes, wrong outcomes,
+  random links), no entry was lost and no invented text was shown. In 420 runs with a
+  shuffled answer, the handover was identical.
 
 Known limits on unseen input:
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.
@@ -88,6 +93,8 @@ Known limits on unseen input:
   mornings and is flagged as ambiguous.
 - A check-in written in prose has no clock time, so no deadline is calculated from it. For
   events, the check-in time is the time it was logged.
+- An item shows its latest report, not its history. An older detail, such as the amount of a
+  deposit, may only be visible in the sources.
 - A length of stay is only used when the same entry says the guest checked in. Written on a
   later night, "staying 4 nights" gives no departure date.
 - A `#` title at the top of the file is skipped, even if it contains news.

@@ -1,20 +1,22 @@
 import type { Fact } from '../schemas/extraction.js';
+import type { Priority } from '../schemas/handover-response.js';
 import type { Thread } from './build-threads.js';
 import { evaluateReport, type HandoverContext, type ThreadState } from './compute-state.js';
 import { hotelDate } from './hotel-time.js';
 import type { Report } from './validate-extraction.js';
 
-export type Priority = 'act' | 'pending' | 'fyi';
+// In the order they are applied. The rule that decided goes to the logs.
+export const PRIORITY_RULES = [
+  'closed',
+  'safety_risk',
+  'legal_duty',
+  'essential_locked',
+  'guest_leaving',
+  'assumed_resolved',
+  'open',
+] as const;
 
-// The rule that decided, for the logs.
-export type PriorityRule =
-  | 'closed'
-  | 'safety_risk'
-  | 'legal_duty'
-  | 'essential_locked'
-  | 'guest_leaving'
-  | 'assumed_resolved'
-  | 'open';
+export type PriorityRule = (typeof PRIORITY_RULES)[number];
 
 export interface PriorityDecision {
   priority: Priority;
@@ -30,7 +32,7 @@ export interface PriorityInput {
 // Unfinished business between the hotel and a guest. It becomes urgent when the guest leaves.
 export const GUEST_BUSINESS: Fact['kind'][] = ['deposit', 'refund', 'invoice', 'stay_record'];
 
-// The rules are applied in this order, and the first match wins.
+// The first rule that matches wins.
 export function decidePriority(
   thread: Thread,
   { state, departureDates, hasLeftThisShift }: PriorityInput,

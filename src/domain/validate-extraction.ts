@@ -156,7 +156,7 @@ function findUnprovenEvidence(report: ExtractedReport, entry: LogEntry): Failure
 }
 
 // The room must stand alone, so 21 is not found in 215. Chinese text may touch the number.
-function containsRoom(text: string, room: string): boolean {
+export function containsRoom(text: string, room: string): boolean {
   if (isBlank(room)) return false;
   const isPartOfWord = (character: string | undefined) => /^[0-9a-z]$/i.test(character ?? '');
 

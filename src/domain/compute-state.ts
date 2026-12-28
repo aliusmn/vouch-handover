@@ -1,10 +1,9 @@
+import type { State } from '../schemas/handover-response.js';
 import type { Thread } from './build-threads.js';
 import { hotelDate, isInShift, type ShiftWindow } from './hotel-time.js';
 import type { LogEntry } from './normalize-entries.js';
 import { updateOpenRooms, type OpenRooms } from './open-rooms.js';
 import type { Report } from './validate-extraction.js';
-
-export type State = 'new_tonight' | 'still_open' | 'newly_resolved' | 'resolved_earlier';
 
 export interface ThreadState {
   state: State;

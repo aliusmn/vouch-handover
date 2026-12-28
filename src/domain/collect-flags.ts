@@ -1,28 +1,11 @@
 import type { Fact } from '../schemas/extraction.js';
+import type { Flag } from '../schemas/handover-response.js';
 import type { Thread } from './build-threads.js';
 import { evaluateReport, type HandoverContext, type ThreadState } from './compute-state.js';
 import { findRelevantReports, GUEST_BUSINESS } from './decide-priority.js';
 import { formatDate, hotelDate } from './hotel-time.js';
 import { resolveDates } from './resolve-dates.js';
 import type { Report } from './validate-extraction.js';
-
-export type FlagCode =
-  | 'reopened'
-  | 'contradiction'
-  | 'incomplete'
-  | 'ambiguous_date'
-  | 'date_unknown'
-  | 'outcome_unknown'
-  | 'not_confirmed'
-  | 'possibly_related'
-  | 'suspicious_content'
-  | 'needs_review';
-
-// Messages are written by code. They may name entries and dates, but never repeat log text.
-export interface Flag {
-  code: FlagCode;
-  message: string;
-}
 
 export interface FlagInput {
   state: ThreadState;
@@ -36,6 +19,7 @@ const NEEDS_REVIEW: Flag = {
   message: 'The summary could not be checked against the log, so the original text is shown.',
 };
 
+// Messages are written by code. They may name entries and dates, but never repeat log text.
 export function collectFlags(thread: Thread, input: FlagInput, context: HandoverContext): Flag[] {
   const { state, departureDates, shownReports } = input;
   // Questions about an issue end when it is closed.
@@ -46,7 +30,7 @@ export function collectFlags(thread: Thread, input: FlagInput, context: Handover
         findIncomplete(thread, context),
         findDepartureFlag(thread, state, departureDates, context),
         findMissedPlan(thread, state, context),
-        findDateUnknown(state),
+        ...findDateUnknown(state.lastUpdated),
         findNotConfirmed(thread, context),
       ]
     : [];
@@ -114,22 +98,25 @@ function findIncomplete(thread: Thread, { entries }: HandoverContext): Flag | nu
   return hasPlace ? null : { code: 'incomplete', message: 'The log does not say where this is.' };
 }
 
-// Only for issues that depend on the guest leaving.
+// A locked passport or unfinished business matters most when the guest leaves.
+export function dependsOnDeparture(thread: Thread, context: HandoverContext): boolean {
+  return hasFact(findRelevantReports(thread, context), ...GUEST_BUSINESS, 'essential_locked');
+}
+
 function findDepartureFlag(
   thread: Thread,
   { lastUpdated }: ThreadState,
   dates: string[],
   context: HandoverContext,
 ): Flag | null {
-  const relevant = findRelevantReports(thread, context);
   const [first] = dates;
   const last = dates.at(-1);
-  if (!hasFact(relevant, ...GUEST_BUSINESS, 'essential_locked')) return null;
+  if (!dependsOnDeparture(thread, context)) return null;
   if (first === undefined || last === undefined) return null;
 
   const morning = hotelDate(context.window.end, context.timezone);
   const hasPassed = (date: string) =>
-    date < morning || (date === morning && leavesBeforeCutoff(relevant, morning, context));
+    date < morning || (date === morning && leavesBeforeCutoff(findRelevantReports(thread, context), morning, context));
   const names = dates.map(formatDate).join(' or ');
 
   if (hasPassed(last)) {
@@ -188,12 +175,14 @@ function findMissedPlan(
   };
 }
 
-function findDateUnknown({ lastUpdated }: ThreadState): Flag | null {
-  if (lastUpdated !== null) return null;
-  return {
-    code: 'date_unknown',
-    message: 'No date could be read for this text. It may be old, or from after this shift.',
-  };
+export function findDateUnknown(lastUpdated: string | null): Flag[] {
+  if (lastUpdated !== null) return [];
+  return [
+    {
+      code: 'date_unknown',
+      message: 'No date could be read for this text. It may be old, or from after this shift.',
+    },
+  ];
 }
 
 function findNotConfirmed(thread: Thread, context: HandoverContext): Flag | null {
