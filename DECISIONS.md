@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-24 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-25 are done.
 
 ## Built and skipped
 
@@ -11,7 +11,8 @@ Built so far:
 - A parser that splits prose logs into exact, dated excerpts.
 - One timeline of events and prose, with everything after the cutoff removed.
 - The complete handover from a hand-written extraction. It matches the expected tables in
-  `docs/SPEC.md` for 29 and 30 May. The real model is not connected yet.
+  `docs/SPEC.md` for 29 and 30 May. The real model has not been checked against
+  these tables yet.
 - `POST /handover` and `GET /sample`. Every error has the same format, and never shows
   internal details.
 
@@ -77,6 +78,8 @@ Deliberately skipped:
   empty handover.
 
 Limits on use:
+- The model's answer may have at most 32,000 tokens. The sample needs about 9,600, so a feed
+  several times larger is cut off and gives an error instead of a partial handover.
 - The rate limit is per visitor (10 handovers a minute), kept in memory, and lost on restart.
   It does not limit the total cost. That needs a spending limit at the model provider.
 - `X-Forwarded-For` is believed only for a set number of proxies, and only when the direct

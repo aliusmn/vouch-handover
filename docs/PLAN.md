@@ -440,9 +440,9 @@ What later steps must handle:
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`
 
-## Step 25. Anthropic adapter
+## Step 25. Anthropic adapter (done)
 - **Goal:** send the prompt, return raw JSON, report failures.
-- **Files:** `src/adapters/anthropic-extraction-model.ts`, `src/adapters/create-extraction-model.ts`, `src/server.ts`, `test/adapters/extraction-model-contract.ts` (shared suite), `test/adapters/anthropic-extraction-model.test.ts`
+- **Files:** `src/adapters/anthropic-extraction-model.ts`, `src/adapters/create-extraction-model.ts`, `src/server.ts`, `test/adapters/extraction-model-contract.ts` (shared suite), `test/adapters/anthropic-extraction-model.test.ts`, `test/adapters/create-extraction-model.test.ts`
 - **Functions:** `createExtractionModel(config) → ExtractionModel`
 - **Notes:** use `output_config.format` with a schema generated from step 7, but return raw JSON so step 10 can judge each entry. SDK retries off, since the service owns retries. No tools, no sampling parameters. Use the model and effort chosen in step 8.
 - **Tests (shared suite, over a fake HTTP layer):** valid output returned as is; refusal, cut-off output, invalid JSON, provider 429 and 500 are errors; the abort signal is passed on; no key or log text in error messages.

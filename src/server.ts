@@ -1,8 +1,12 @@
+import { createExtractionModel } from './adapters/create-extraction-model.js';
 import { buildApp } from './app.js';
 import { loadConfig, type Config } from './config.js';
 
-const { port, trustedProxyHops } = readConfig();
-const app = buildApp({ trustedProxyHops });
+const { port, trustedProxyHops, llm, limits } = readConfig();
+const app = buildApp({
+  trustedProxyHops,
+  handover: { model: createExtractionModel(llm), limits },
+});
 
 try {
   // Hosts such as Render only reach the server on all interfaces, not on localhost.
