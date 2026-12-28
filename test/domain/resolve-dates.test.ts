@@ -100,6 +100,10 @@ describe('resolveDates', () => {
       ['the next morning', '2026-05-28T23:40:00+08:00', '05:30', ['2026-05-29']],
       ['the same minute', '2026-05-29T05:30:00+08:00', '05:30', ['2026-05-29']],
       ['one digit for the hour', '2026-05-29T04:50:00+08:00', '5:30', ['2026-05-29']],
+      ['a time that passed earlier this night', '2026-05-30T06:00:00+08:00', '05:00', ['2026-05-30', '2026-05-31']],
+      ['a time that passed earlier this evening', '2026-05-29T23:40:00+08:00', '23:00', ['2026-05-29', '2026-05-30']],
+      ['a time that passed before this shift', '2026-05-29T23:40:00+08:00', '06:59', ['2026-05-30']],
+      ['an evening time, written after midnight', '2026-05-30T01:00:00+08:00', '23:00', ['2026-05-30']],
       ['a time that does not exist', '2026-05-29T04:50:00+08:00', '25:30', []],
     ])('%s', (_name, timestamp, value, expected) => {
       expect(fromEvent(timestamp, 'clock', value)).toEqual(expected);

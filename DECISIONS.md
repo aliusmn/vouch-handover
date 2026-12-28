@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-14 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-15 are done.
 
 ## Built and skipped
 
@@ -78,6 +78,8 @@ Known limits on unseen input:
 - An instruction to the tool inside a prose log is only recognised if the model reports it.
   It still cannot set a state or a priority.
 - Numbers written as words, such as "four nights", are not compared with the model's number.
+- When a stay is extended, the old departure date is kept as well. The item is urgent on both
+  mornings and is flagged as ambiguous.
 - A length of stay is only used when the same entry says the guest checked in. Written on a
   later night, "staying 4 nights" gives no departure date.
 - A `#` title at the top of the file is skipped, even if it contains news.

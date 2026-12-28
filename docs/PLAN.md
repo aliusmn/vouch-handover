@@ -213,7 +213,7 @@ What later steps must handle:
   - "Tomorrow" in prose for the night ending 28 May → 28 and 29 May
   - 4 nights from 23:50 on 26 May → 30 May; from 00:30 → two dates
   - Saturday from Friday 29 May 23:40 → 30 May
-  - "05:30" logged at 04:50 → the same day
+  - "05:30" logged at 04:50 → the same day; "05:00" logged at 06:00 may mean that day or the next
   - `30 May` with no year; undated entry → no dates; nonsense value → no dates
 - **You check:** `morningDate` is not a parameter, so dates cannot drift to the selected morning.
 - **Commit:** `feat: resolve relative dates from the original entry`
@@ -303,16 +303,17 @@ What later steps must handle:
 - **You check:** read this against SPEC §3 line by line. It is the reconciliation core.
 - **Commit:** `feat: compute issue state across nights`
 
-## Step 15. Departure dates
+## Step 15. Departure dates (done)
 - **Goal:** find when the guest of an issue may leave, and which entries say so.
-- **Files:** `src/domain/find-departure.ts`, `test/domain/find-departure.test.ts`
-- **Functions:** `findDeparture(thread, allReports, entries, timezone) → { dates: string[], refs: string[] }` (own reports, plus reports with the same room and the same named guest)
+- **Files:** `src/domain/find-departure.ts`, `src/domain/resolve-dates.ts`, `test/domain/find-departure.test.ts`, `test/domain/resolve-dates.test.ts`
+- **Functions:** `findDeparture(thread, { reports, entries, timezone }) → { dates: string[], refs: string[] }` (own reports, plus reports with the same room and the same named guest)
 - **Tests:**
   - 4 nights in one entry and "tomorrow" in another → 30 and 31 May, both refs
   - A different guest in the same room does not supply the date
   - Unnamed guest → own reports only; no departure → empty
   - A guest message does not supply dates for another item
   - A length of stay counts only when the same report has a `check_in` fact; "staying 4 nights" written on a later night gives no date
+  - Two issues of one entry about the same room share the date, even when the guest is not named
 - **You check:** disagreeing dates are all kept, never resolved by guessing.
 - **Commit:** `feat: find plausible departure dates`
 
@@ -427,7 +428,7 @@ What later steps must handle:
 - **Goal:** clear instructions, with log text kept apart as data.
 - **Files:** `src/adapters/extraction-prompt.ts`, `test/adapters/extraction-prompt.test.ts`
 - **Functions:** `buildExtractionPrompt(entries, corrections) → { system, user, version }`
-- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Places and equipment are given in the original words, never translated. Summaries keep times and abbreviations as written, such as `21:00` and not "9 pm". `tool_instruction` is only for text that addresses software or an AI, never for requests to colleagues. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact.
+- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Places and equipment are given in the original words, never translated. Summaries keep times and abbreviations as written, such as `21:00` and not "9 pm". `tool_instruction` is only for text that addresses software or an AI, never for requests to colleagues. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact. A guest who has already left that day gets `relative_day` 0, not a clock time.
 - **Tests:** log text is encoded as JSON data, so it cannot close its own section; log text never appears in `system`; corrections name entry and reason; no sample rooms or guests in the prompt; the prompt is the same for any provider.
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`

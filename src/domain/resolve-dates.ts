@@ -26,7 +26,7 @@ export function resolveDates(
     nights: () => addToEach(writing, readNumber(value) || null),
     weekday: () => nextWeekdays(writing, value),
     calendar: () => readCalendarDate(value, writing.earliest),
-    clock: () => nextClockTime(value, entry, timezone),
+    clock: () => nearestClockTimes(value, entry, timezone),
   }[kind]();
 
   return [...new Set(candidates)].filter((date) => date >= writing.earliest).sort();
@@ -71,7 +71,9 @@ function readCalendarDate(value: string, anchor: string): string[] {
   return date ? [date] : [];
 }
 
-function nextClockTime(value: string, entry: LogEntry, timezone: string): string[] {
+// Usually the next time the clock shows it. A time that passed earlier in the same shift is kept
+// too, because "left at 05:00" is often written down an hour later.
+function nearestClockTimes(value: string, entry: LogEntry, timezone: string): string[] {
   const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
   if (!match || entry.instant === null) return [];
   const date = hotelDate(entry.instant, timezone);
@@ -79,7 +81,12 @@ function nextClockTime(value: string, entry: LogEntry, timezone: string): string
 
   const [, hour = '', minute = ''] = match;
   const sameDay = Date.parse(`${date}T${hour.padStart(2, '0')}:${minute}:59${timezone}`);
-  return [sameDay >= entry.instant ? date : addDays(date, 1)];
+  if (sameDay >= entry.instant) return [date];
+
+  const today = shiftWindow(date, timezone);
+  const shiftStart = entry.instant <= today.end ? today.start : today.end;
+  const next = addDays(date, 1);
+  return sameDay > shiftStart ? [date, next] : [next];
 }
 
 // Whole numbers only, short enough to stay within real dates.
