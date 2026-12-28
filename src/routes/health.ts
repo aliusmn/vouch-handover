@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 
 export function registerHealthRoute(app: FastifyInstance): void {
-  app.get('/health', () => ({ status: 'ok' }));
+  // The host calls this all the time, so only problems are logged.
+  app.get('/health', { logLevel: 'warn' }, () => ({ status: 'ok' }));
 }

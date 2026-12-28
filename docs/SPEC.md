@@ -283,11 +283,15 @@ On Render, the client IP must be read through its proxy, or all users share one 
 
 ## 11. Logging
 
-- JSON logs with request ID, hotel ID, morning, provider, model, cache hit, and timing.
+- JSON logs with request ID, hotel ID, morning, provider, model, prompt version, cache hit,
+  and timing.
+- Every model call: its purpose, result and duration, and which entries were asked again.
 - Entry counts: received, dropped after cutoff, undated, and failed validation.
 - For each item: refs, state, priority, flags, and the rule that decided it.
 - Validation failures log the entry ID and reason.
-- No guest names, log text, or API keys.
+- An unexpected error is logged with its type and place in the code, never with its message.
+- Health checks are logged only when they fail.
+- No guest names, log text, or API keys. Hotel and event IDs are logged as they come in.
 
 ## 12. Expected results for the supplied data
 

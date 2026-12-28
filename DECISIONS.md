@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-28 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-29 are done.
 
 ## Built and skipped
 
@@ -19,6 +19,8 @@ Built so far:
   internal details.
 - A browser view in plain HTML and JavaScript. Log text is only ever added as text, and the
   page may run no script except our own files.
+- One log line per handover that explains it: which hotel, which night, why each item has its
+  state and priority, and what every model call did.
 
 Deliberately skipped:
 - **Named timezones** such as `Asia/Singapore`. The caller sends the offset for the date.
@@ -83,6 +85,8 @@ Deliberately skipped:
   empty handover.
 
 Limits on use:
+- Logs hold no guest names or log text. Hotel and event IDs are logged as they come in, so a
+  name inside an ID would appear there.
 - Repeated requests are answered from memory, so they are instant, free and identical. After a
   restart or a new deployment, the model is asked again and the wording may differ.
 - The model's answer may have at most 32,000 tokens. The sample needs about 9,600, so a feed

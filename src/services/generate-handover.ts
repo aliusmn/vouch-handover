@@ -1,5 +1,5 @@
 import { assembleHandover, type ItemDecision } from '../domain/assemble-handover.js';
-import { applyCorrections, listCorrections } from '../domain/correct-extraction.js';
+import { applyCorrections, listCorrections, type Correction } from '../domain/correct-extraction.js';
 import { normalizeEntries, type LogEntry, type Timeline } from '../domain/normalize-entries.js';
 import {
   validateExtraction,
@@ -9,17 +9,35 @@ import {
 import { parseExtraction, type Extraction } from '../schemas/extraction.js';
 import type { HandoverRequest } from '../schemas/handover-request.js';
 import type { HandoverResponse } from '../schemas/handover-response.js';
-import { ModelFailedError, ModelTimeoutError, NoValidEntriesError } from './errors.js';
+import {
+  ModelCallError,
+  ModelFailedError,
+  ModelTimeoutError,
+  NoValidEntriesError,
+} from './errors.js';
 import type { ExtractionInput, ExtractionModel } from './extraction-model.js';
 import type { HandoverCache } from './handover-cache.js';
 
-const MAX_ATTEMPTS = 2;
+type Purpose = 'first' | 'retry' | 'correction';
+
+const ATTEMPTS: Purpose[] = ['first', 'retry'];
+
+// One call to the model, described for the logs. Contains no log or model text.
+export interface ModelCall {
+  purpose: Purpose;
+  result: 'ok' | 'failed' | 'wrong_shape' | 'timed_out';
+  durationMs: number;
+  detail?: string;
+  corrections?: Pick<Correction, 'entryId' | 'reason'>[];
+}
 
 export interface GenerateOptions {
   model: ExtractionModel;
   // For all model calls of one request together.
   timeoutMs: number;
   cache?: HandoverCache;
+  // Told about every model call, also when the handover fails in the end.
+  onModelCall?: (call: ModelCall) => void;
 }
 
 export interface GeneratedHandover {
@@ -31,7 +49,9 @@ export interface GeneratedHandover {
 }
 
 // Asks the model and checks the shape of its answer. Throws when there is no usable answer.
-type Ask = (input: Omit<ExtractionInput, 'signal'>) => Promise<Extraction>;
+type Ask = (purpose: Purpose, input: Omit<ExtractionInput, 'signal'>) => Promise<Extraction>;
+
+class WrongShapeError extends Error {}
 
 export async function generateHandover(
   request: HandoverRequest,
@@ -43,13 +63,13 @@ export async function generateHandover(
 
 async function generateWithModel(
   request: HandoverRequest,
-  { model, timeoutMs }: Omit<GenerateOptions, 'cache'>,
+  options: Omit<GenerateOptions, 'cache'>,
 ): Promise<GeneratedHandover> {
   const timeline = normalizeEntries(request);
   const validated =
     timeline.entries.length === 0
       ? validateExtraction({ entries: [], links: [] }, [])
-      : await withTimeLimit(model, timeoutMs, (ask) => extractFacts(timeline.entries, ask));
+      : await withTimeLimit(options, (ask) => extractFacts(timeline.entries, ask));
 
   return {
     ...assembleHandover({ request, timeline, validated }),
@@ -67,7 +87,7 @@ async function extractFacts(entries: LogEntry[], ask: Ask): Promise<ValidatedExt
 
   let second: Extraction;
   try {
-    second = await ask({ entries, corrections });
+    second = await ask('correction', { entries, corrections });
   } catch (error) {
     // The correction is optional: what the first answer proved is still good.
     return requireFacts(validated, error);
@@ -77,9 +97,9 @@ async function extractFacts(entries: LogEntry[], ask: Ask): Promise<ValidatedExt
 
 async function askWithRetry(entries: LogEntry[], ask: Ask): Promise<Extraction> {
   let lastError: unknown;
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+  for (const purpose of ATTEMPTS) {
     try {
-      return await ask({ entries, corrections: [] });
+      return await ask(purpose, { entries, corrections: [] });
     } catch (error) {
       if (error instanceof ModelTimeoutError) throw error;
       lastError = error;
@@ -97,8 +117,7 @@ function requireFacts(validated: ValidatedExtraction, cause?: unknown): Validate
 }
 
 async function withTimeLimit<Result>(
-  model: ExtractionModel,
-  timeoutMs: number,
+  { model, timeoutMs, onModelCall }: Omit<GenerateOptions, 'cache'>,
   run: (ask: Ask) => Promise<Result>,
 ): Promise<Result> {
   const controller = new AbortController();
@@ -107,11 +126,27 @@ async function withTimeLimit<Result>(
     controller.abort(new ModelTimeoutError('The model took too long.'));
   }, timeoutMs);
 
-  const ask: Ask = async (input) => {
-    const output = await stopWaitingOnAbort(model.extract({ ...input, signal }), signal);
-    const parsed = parseExtraction(output);
-    if (!parsed.ok) throw new Error(`The answer has the wrong shape: ${parsed.reason}`);
-    return parsed.value;
+  const ask: Ask = async (purpose, input) => {
+    const started = Date.now();
+    const report = (outcome: Pick<ModelCall, 'result' | 'detail'>) => {
+      const corrections = input.corrections.map(({ entryId, reason }) => ({ entryId, reason }));
+      onModelCall?.({
+        purpose,
+        ...outcome,
+        durationMs: Date.now() - started,
+        ...(corrections.length > 0 ? { corrections } : {}),
+      });
+    };
+    try {
+      const output = await stopWaitingOnAbort(model.extract({ ...input, signal }), signal);
+      const parsed = parseExtraction(output);
+      if (!parsed.ok) throw new WrongShapeError(parsed.reason);
+      report({ result: 'ok' });
+      return parsed.value;
+    } catch (error) {
+      report(describeCallError(error));
+      throw error;
+    }
   };
 
   try {
@@ -119,6 +154,15 @@ async function withTimeLimit<Result>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+function describeCallError(error: unknown): Pick<ModelCall, 'result' | 'detail'> {
+  if (error instanceof ModelTimeoutError) return { result: 'timed_out' };
+  if (error instanceof WrongShapeError) return { result: 'wrong_shape', detail: error.message };
+  // Only messages that are known to be safe are passed on.
+  return error instanceof ModelCallError
+    ? { result: 'failed', detail: error.message }
+    : { result: 'failed' };
 }
 
 // A model that ignores the signal must not keep the caller waiting.

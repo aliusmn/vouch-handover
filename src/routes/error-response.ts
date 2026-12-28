@@ -39,6 +39,11 @@ export function toErrorResponse(
   return withRequestId(describeError(error, maxRequestBytes), requestId);
 }
 
+export function errorCodeOf(error: unknown): string {
+  // The limit only appears in a message, not in the code.
+  return describeError(error, 0).code;
+}
+
 export function withRequestId(
   { status, ...description }: ErrorDescription,
   requestId: string,
@@ -119,4 +124,18 @@ function statusCodeOf(error: unknown): number | null {
   const isFastifyError =
     error instanceof Error && 'code' in error && String(error.code).startsWith('FST_');
   return isFastifyError && 'statusCode' in error ? Number(error.statusCode) : null;
+}
+
+const STACK_LINES = 8;
+
+// What is safe to log about an error. Our own messages are. The message of an unexpected error is
+// not, because it may hold a key or log text, so only its type and place in the code are used.
+export function describeForLog(error: unknown): Record<string, unknown> {
+  if (error instanceof InvalidRequestError) return { reason: error.message };
+  if (!(error instanceof Error) || errorCodeOf(error) !== 'internal_error') return {};
+  const places = (error.stack ?? '').split('\n').filter((line) => /^\s+at /.test(line));
+  return {
+    errorType: error.name,
+    stack: places.slice(0, STACK_LINES).map((line) => line.trim()),
+  };
 }

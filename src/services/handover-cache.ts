@@ -4,7 +4,7 @@ import type { GeneratedHandover } from './generate-handover.js';
 
 export interface HandoverCacheOptions {
   maxResults: number;
-  // Everything besides the request that can change the result: provider, model and prompt version.
+  // A result is only valid for the model and the instructions it was made with.
   modelIdentity: string;
 }
 

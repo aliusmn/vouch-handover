@@ -473,7 +473,7 @@ A handover of the sample costs about $0.10.
 ## Step 27. Result cache (done)
 - **Goal:** the same input gives the same handover without paying twice.
 - **Files:** `src/services/handover-cache.ts`, `src/services/generate-handover.ts`, `src/adapters/create-extraction-model.ts`, `src/app.ts`, `src/server.ts`, matching tests
-- **Functions:** `new HandoverCache({ maxResults, modelIdentity })` with `getOrGenerate(request, generate)` and `keyFor(request)`; `identifyModel(llm) → string`
+- **Functions:** `new HandoverCache({ maxResults, modelIdentity })` with `getOrGenerate(request, generate)` and `keyFor(request)`; `describeModel(llm) → { provider, model, promptVersion }`
 - **Note:** the cache is an optional dependency of `generateHandover`. The live check never passes one.
 - **Tests:** without a cache, every request calls the model; a repeat request makes no model call; any changed input misses; results with `needs_review` items and errors are not stored; the least recently used is removed at the size limit; identical requests at the same moment share one model call.
 - **You check:** one hotel can never receive another hotel's result.
@@ -496,10 +496,10 @@ A handover of the sample costs about $0.10.
 - **Checked in Chrome with a fake model:** everything above except the last point, which only the automated tests cover. Phone width was imitated inside the page.
 - **Commit:** `feat: add browser view`
 
-## Step 29. Structured logs
+## Step 29. Structured logs (done)
 - **Goal:** answer which hotel, which night and why from the logs alone.
-- **Files:** `src/services/handover-log.ts`, `src/routes/handover.ts`, `test/integration/logging.test.ts`
-- **Functions:** `buildLogRecord({ request, result, requestId, provider, model, durationMs }) → LogRecord`
+- **Files:** `src/services/handover-log.ts`, `src/services/generate-handover.ts`, `src/services/errors.ts`, `src/routes/handover.ts`, `src/routes/error-response.ts`, `test/integration/logging.test.ts`
+- **Functions:** `describeSuccess(attempt, result)`, `describeFailure(attempt, code)`, `describeForLog(error)`
 - **Also:** for an unexpected 500, log the error type and where it happened, never its message.
 - **Also:** the service reports each model call with its purpose (first, retry, correction), result (ok, failed, wrong shape, timed out) and duration, on success and on error. Without this, a failed correction is invisible.
 - **Tests:** all fields in SPEC §11 present; one decision per item with its rule; failures log entry ID and reason; no guest name, log text or key on success *or* on error.

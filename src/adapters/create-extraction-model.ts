@@ -1,5 +1,6 @@
 import type { Config } from '../config.js';
 import type { ExtractionModel } from '../services/extraction-model.js';
+import type { ModelInfo } from '../services/handover-log.js';
 import { AnthropicExtractionModel, type AnthropicOptions } from './anthropic-extraction-model.js';
 import { PROMPT_VERSION } from './extraction-prompt.js';
 
@@ -11,7 +12,6 @@ export function createExtractionModel(
   return new AnthropicExtractionModel({ model, apiKey, ...overrides });
 }
 
-// A result is only valid for the model and the instructions it was made with.
-export function identifyModel({ provider, model }: Config['llm']): string {
-  return [provider, model, PROMPT_VERSION].join('/');
+export function describeModel({ provider, model }: Config['llm']): ModelInfo {
+  return { provider, model, promptVersion: PROMPT_VERSION };
 }

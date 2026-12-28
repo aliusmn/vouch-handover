@@ -1,6 +1,7 @@
 import Anthropic, { APIError } from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { extractionSchema } from '../schemas/extraction.js';
+import { ModelCallError } from '../services/errors.js';
 import type { ExtractionInput, ExtractionModel } from '../services/extraction-model.js';
 import { buildExtractionPrompt } from './extraction-prompt.js';
 
@@ -46,7 +47,7 @@ export class AnthropicExtractionModel implements ExtractionModel {
 
     // Anything else means that the answer is missing or incomplete.
     if (message.stop_reason !== 'end_turn') {
-      throw new Error(`Anthropic stopped early: ${message.stop_reason ?? 'no reason given'}`);
+      throw new ModelCallError(`Anthropic stopped early: ${message.stop_reason ?? 'no reason given'}`);
     }
     return parseJson(
       message.content.map((block) => (block.type === 'text' ? block.text : '')).join(''),
@@ -68,7 +69,7 @@ export class AnthropicExtractionModel implements ExtractionModel {
     } catch (error) {
       // The original error is left out on purpose: it can repeat the key or log text.
       const status: unknown = error instanceof APIError ? error.status : null;
-      throw new Error(
+      throw new ModelCallError(
         typeof status === 'number'
           ? `Anthropic answered with status ${String(status)}`
           : 'Anthropic could not be reached',
@@ -82,6 +83,6 @@ function parseJson(text: string): unknown {
     return JSON.parse(text);
   } catch {
     // The parser's own message quotes the text.
-    throw new Error('The answer is not valid JSON');
+    throw new ModelCallError('The answer is not valid JSON');
   }
 }

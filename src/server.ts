@@ -1,17 +1,19 @@
-import { createExtractionModel, identifyModel } from './adapters/create-extraction-model.js';
+import { createExtractionModel, describeModel } from './adapters/create-extraction-model.js';
 import { buildApp } from './app.js';
 import { loadConfig, type Config } from './config.js';
 import { HandoverCache } from './services/handover-cache.js';
 
 const { port, trustedProxyHops, llm, limits } = readConfig();
+const modelInfo = describeModel(llm);
 const app = buildApp({
   trustedProxyHops,
   handover: {
     model: createExtractionModel(llm),
+    modelInfo,
     limits,
     cache: new HandoverCache({
       maxResults: limits.maxCachedResults,
-      modelIdentity: identifyModel(llm),
+      modelIdentity: JSON.stringify(modelInfo),
     }),
   },
 });
