@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Thread } from '../../src/domain/build-threads.js';
-import { findDeparture } from '../../src/domain/find-departure.js';
+import { findDeparture, hasLeftThisShift } from '../../src/domain/find-departure.js';
 import { shiftWindow } from '../../src/domain/hotel-time.js';
 import type { LogEntry } from '../../src/domain/normalize-entries.js';
 import type { Report } from '../../src/domain/validate-extraction.js';
@@ -168,5 +168,32 @@ describe('findDeparture', () => {
     const repair = report('b#0', [makeFact({ kind: 'scheduled', date: { kind: 'weekday', value: 'saturday' } })]);
 
     expect(find([repair], [], [entry('b', LATER)])).toEqual({ dates: [], refs: [] });
+  });
+});
+
+describe('hasLeftThisShift', () => {
+  const leftOn = (loggedAt: string, date: DateExpression, morningDate: string) => {
+    const own = report('b#0', [deposit, makeFact({ kind: 'departure', date })]);
+    return hasLeftThisShift(
+      { id: 'b#0', reports: [own], rooms: ['309'], guest: 'Ann Example', possiblyRelatedTo: [] },
+      {
+        reports: [own],
+        entries: [entry('b', loggedAt)],
+        window: shiftWindow(morningDate, TIMEZONE),
+        timezone: TIMEZONE,
+      },
+    );
+  };
+  const today: DateExpression = { kind: 'relative_day', value: '0' };
+  const beforeMidnight = '2026-05-29T23:40:00+08:00';
+
+  it.each<[string, string, DateExpression, string, boolean]>([
+    ['the guest left before midnight', beforeMidnight, today, '2026-05-30', true],
+    ['the guest left the afternoon before', '2026-05-29T14:00:00+08:00', today, '2026-05-30', true],
+    ['it is already the next morning', beforeMidnight, today, '2026-05-31', false],
+    ['the guest leaves after the shift', beforeMidnight, { kind: 'relative_day', value: '2' }, '2026-05-30', false],
+    ['the guest left before the shift began', '2026-05-29T06:00:00+08:00', today, '2026-05-30', false],
+  ])('when %s', (_name, loggedAt, date, morningDate, expected) => {
+    expect(leftOn(loggedAt, date, morningDate)).toBe(expected);
   });
 });

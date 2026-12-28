@@ -1,0 +1,69 @@
+import type { Fact } from '../schemas/extraction.js';
+import type { Thread } from './build-threads.js';
+import { evaluateReport, type HandoverContext, type ThreadState } from './compute-state.js';
+import { hotelDate } from './hotel-time.js';
+import type { Report } from './validate-extraction.js';
+
+export type Priority = 'act' | 'pending' | 'fyi';
+
+// The rule that decided, for the logs.
+export type PriorityRule =
+  | 'closed'
+  | 'safety_risk'
+  | 'legal_duty'
+  | 'essential_locked'
+  | 'guest_leaving'
+  | 'assumed_resolved'
+  | 'open';
+
+export interface PriorityDecision {
+  priority: Priority;
+  rule: PriorityRule;
+}
+
+export interface PriorityInput {
+  state: ThreadState;
+  departureDates: string[];
+  hasLeftThisShift: boolean;
+}
+
+// Unfinished business between the hotel and a guest. It becomes urgent when the guest leaves.
+const GUEST_BUSINESS: Fact['kind'][] = ['deposit', 'refund', 'invoice', 'stay_record'];
+
+// The rules are applied in this order, and the first match wins.
+export function decidePriority(
+  thread: Thread,
+  { state, departureDates, hasLeftThisShift }: PriorityInput,
+  context: HandoverContext,
+): PriorityDecision {
+  if (!state.isOpen) return { priority: 'fyi', rule: 'closed' };
+
+  const openReports = thread.reports.filter((report) => evaluateReport(report, context)?.isOpen);
+  // A finished report may mention a deposit or a duty that needs nothing more.
+  const relevant = thread.reports.filter(
+    (report) => openReports.includes(report) || report.outcome === 'information',
+  );
+  const has = (...kinds: Fact['kind'][]) =>
+    relevant.some(({ facts }) => facts.some(({ kind }) => kinds.includes(kind)));
+  const morning = hotelDate(context.window.end, context.timezone);
+
+  if (hasActiveRisk(relevant)) return { priority: 'act', rule: 'safety_risk' };
+  if (has('legal_duty')) return { priority: 'act', rule: 'legal_duty' };
+  if (has('essential_locked')) return { priority: 'act', rule: 'essential_locked' };
+  const isLeaving = hasLeftThisShift || departureDates.includes(morning);
+  if (has(...GUEST_BUSINESS) && isLeaving) {
+    return { priority: 'act', rule: 'guest_leaving' };
+  }
+
+  const isDated = state.lastUpdated !== null;
+  const isOnlyAssumed = openReports.every(({ outcome }) => outcome === 'assumed_resolved');
+  if (isDated && isOnlyAssumed) return { priority: 'fyi', rule: 'assumed_resolved' };
+  return { priority: 'pending', rule: 'open' };
+}
+
+// A guest who declined help ends the risk, until a later report describes a new one.
+function hasActiveRisk(reports: Report[]): boolean {
+  const lastWith = (wanted: Fact['kind']) =>
+    reports.findLastIndex(({ facts }) => facts.some(({ kind }) => kind === wanted));
+  return lastWith('active_safety_risk') > lastWith('declined_help');
+}

@@ -317,13 +317,14 @@ What later steps must handle:
 - **You check:** disagreeing dates are all kept, never resolved by guessing.
 - **Commit:** `feat: find plausible departure dates`
 
-## Step 16. Priority
+## Step 16. Priority (done)
 - **Goal:** apply SPEC §4 in order and record which rule won.
 - **Files:** `src/domain/decide-priority.ts`, `test/domain/decide-priority.test.ts`
-- **Functions:** `decidePriority({ thread, state, departureDates, morningDate }) → { priority, rule }`
+- **Functions:** `decidePriority(thread, { state, departureDates, hasLeftThisShift }, context) → { priority, rule }`; `hasLeftThisShift(thread, context) → boolean` in `find-departure.ts`
 - **Tests:**
   - Each `act` rule alone; first match wins; resolved → `fyi`
   - Unpaid deposit: day before departure → `pending`; departure morning → `act`; two plausible dates → `act` on both; after both → `pending`
+  - A guest who left before midnight and still owes something → `act` on that one morning, although the date is the day before
   - Locked passport stays `act` after departure
   - Identity check or damage charge for a departing guest → `pending` (not in rule 4)
   - Safety risk with `declined_help` → `pending`; assumed fixed → `fyi`; undated is never below `pending`

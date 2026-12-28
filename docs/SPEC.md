@@ -78,8 +78,8 @@ Code applies these rules in order. The first match wins.
 2. A legal duty is outstanding, even if no deadline is known.
 3. A guest is locked out of a passport or similar essential. This stays `act` until
    the log confirms it is resolved, even after the expected departure.
-4. A guest is due to leave, or left, on this morning, and something between the hotel
-   and that guest is unfinished: a deposit, refund, invoice, or disputed stay record.
+4. A guest is due to leave, or left, on this morning or during the shift that just ended,
+   and something between the hotel and that guest is unfinished: a deposit, refund, invoice, or disputed stay record.
 
 **`pending`**: any other open issue.
 

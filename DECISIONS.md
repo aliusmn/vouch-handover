@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-15 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-16 are done.
 
 ## Built and skipped
 
@@ -37,6 +37,8 @@ Deliberately skipped:
   it sorted itself out" does not close anything.
 - Checked on 20,000 random issue histories: a night without news never changed an issue,
   apart from "new" becoming "still open" and "resolved tonight" becoming "resolved earlier".
+- Priority follows fixed rules in a fixed order, and the rule that decided is recorded. Money
+  alone is never urgent. It becomes urgent when the guest leaves, or left during the shift.
 
 ## Grounding and limits
 

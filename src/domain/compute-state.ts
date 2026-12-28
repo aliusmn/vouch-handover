@@ -45,6 +45,20 @@ export function effectiveOutcome(
   };
 }
 
+// Looks up the entry of a report and combines the two. Null if the entry is unknown.
+export function evaluateReport(
+  report: Report,
+  { reports, entries }: HandoverContext,
+): EffectiveOutcome | null {
+  const entry = entries.find(({ id }) => id === report.entryId);
+  if (!entry) return null;
+  return effectiveOutcome(
+    report,
+    entry,
+    reports.filter(({ entryId }) => entryId === entry.id),
+  );
+}
+
 export function computeState(thread: Thread, context: HandoverContext): ThreadState {
   const { window, timezone } = context;
   const steps = datedSteps(thread, context);
@@ -74,13 +88,11 @@ interface Step {
   isOpen: boolean;
 }
 
-function datedSteps(thread: Thread, { reports, entries }: HandoverContext): Step[] {
+function datedSteps(thread: Thread, context: HandoverContext): Step[] {
   return thread.reports.flatMap((report) => {
-    const entry = entries.find(({ id }) => id === report.entryId);
-    if (!entry || entry.instant === null) return [];
-    const entryReports = reports.filter(({ entryId }) => entryId === entry.id);
-    const { isOpen } = effectiveOutcome(report, entry, entryReports);
-    return [{ report, instant: entry.instant, isOpen }];
+    const instant = context.entries.find(({ id }) => id === report.entryId)?.instant ?? null;
+    const outcome = evaluateReport(report, context);
+    return outcome && instant !== null ? [{ report, instant, isOpen: outcome.isOpen }] : [];
   });
 }
 
