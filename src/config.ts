@@ -16,12 +16,12 @@ const wholeNumber = (defaultValue: number, max = Number.MAX_SAFE_INTEGER) =>
     .default(defaultValue);
 
 const settingsSchema = z.object({
-  LLM_PROVIDER: z.literal('anthropic', {
-    error: ({ input }) =>
-      input === undefined ? 'is required' : 'must be anthropic, the only supported provider',
+  LLM_PROVIDER: z.enum(['anthropic', 'openai'], {
+    error: ({ input }) => (input === undefined ? 'is required' : 'must be anthropic or openai'),
   }),
   LLM_MODEL: requiredText,
-  ANTHROPIC_API_KEY: requiredText,
+  // Taken from the variable of the chosen provider.
+  apiKey: requiredText,
   PORT: wholeNumber(3000, 65_535),
   TRUSTED_PROXY_HOPS: z
     .string()
@@ -41,7 +41,7 @@ const configSchema = settingsSchema.transform((settings) => ({
   llm: {
     provider: settings.LLM_PROVIDER,
     model: settings.LLM_MODEL,
-    apiKey: settings.ANTHROPIC_API_KEY,
+    apiKey: settings.apiKey,
   },
   limits: {
     maxRequestBytes: settings.MAX_REQUEST_MB * 1024 * 1024,
@@ -56,10 +56,15 @@ export type Config = z.infer<typeof configSchema>;
 // Throws one error that names every wrong setting. It never repeats a value, because a key may
 // have been put in the wrong variable.
 export function loadConfig(env: Record<string, string | undefined>): Config {
-  const result = configSchema.safeParse(withoutEmptyValues(env));
+  const values = withoutEmptyValues(env);
+  const keyName = values.LLM_PROVIDER === 'openai' ? 'OPENAI_API_KEY' : 'ANTHROPIC_API_KEY';
+  const result = configSchema.safeParse({ ...values, apiKey: values[keyName] });
   if (result.success) return result.data;
 
-  const problems = result.error.issues.map(({ path, message }) => `- ${path.join('.')} ${message}`);
+  const problems = result.error.issues.map(({ path, message }) => {
+    const name = path.join('.');
+    return `- ${name === 'apiKey' ? keyName : name} ${message}`;
+  });
   throw new Error(`Some settings are wrong:\n${problems.join('\n')}`);
 }
 

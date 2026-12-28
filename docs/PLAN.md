@@ -519,7 +519,7 @@ exactly as written. 29 May: 41 seconds, 14 of 14 expected items right. 30 May: 5
 20 right. No unexpected open item, every source word for word, nothing cut off. A repeat was
 instant and identical. A new deployment empties the cache, as expected.
 
-## Step 31. Decisions document
+## Step 31. Decisions document (done)
 - **Goal:** complete the deliverable honestly.
 - **Files:** `DECISIONS.md`
 - **Content:** built and skipped, reconciliation, grounding and its limits, one verified AI claim (command, result, commit), next hours, one surprise. The trial numbers from step 8 belong here too.
@@ -528,11 +528,12 @@ instant and identical. A new deployment empties the cache, as expected.
 
 # Part E: Second provider
 
-## Step 32. OpenAI adapter
+## Step 32. OpenAI adapter (done, except the live check)
 - **Goal:** switch provider by environment only.
-- **Files:** `src/adapters/openai-extraction-model.ts`, `src/adapters/create-extraction-model.ts`, `src/config.ts`, `.env.example`, `test/adapters/openai-extraction-model.test.ts`, `test/config.test.ts`, `README.md`, `DECISIONS.md`
+- **Files:** `src/adapters/openai-extraction-model.ts`, `src/adapters/provider-call.ts` (shared by both adapters), `src/adapters/anthropic-extraction-model.ts`, `src/adapters/create-extraction-model.ts`, `src/config.ts`, `.env.example`, `test/adapters/openai-extraction-model.test.ts`, `test/config.test.ts`, `README.md`, `DECISIONS.md`
 - **Tests:** runs the **same** `extraction-model-contract.ts` suite from step 25, unedited; only the chosen provider's key is required.
-- **Must also pass:** the same `npm run check:live` as Anthropic, with the same expected tables, using `LLM_PROVIDER=openai`.
+- **Not done, by choice:** the live check with OpenAI. The adapter has never called the real service.
+- **Must also pass before real use:** the same `npm run check:live` as Anthropic, with the same expected tables, using `LLM_PROVIDER=openai`.
 - **You check:** `git diff --stat HEAD -- src/domain` is empty before you commit. If OpenAI needs a domain change, stop: the interface is wrong.
 - **Commit:** `feat: add OpenAI extraction adapter`
 
@@ -541,7 +542,7 @@ instant and identical. A new deployment empties the cache, as expected.
 ## Final verification
 
 1. `npm run check` and `npm run build` pass.
-2. `npm run check:live` matches both SPEC §12 tables in three runs, with each provider.
+2. `npm run check:live` matches both SPEC §12 tables in three runs. Done with Anthropic, not with OpenAI.
 3. Deployed URL: curl both mornings, an empty feed, malformed JSON and an invalid date. `warnings` holds no greetings.
 4. Browser: the step 28 manual list, on the deployed URL.
 5. Search `src/` for sample rooms, guests, event IDs and dates: no matches.

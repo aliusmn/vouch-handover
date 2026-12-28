@@ -62,7 +62,7 @@ describe('loadConfig', () => {
       }
     });
 
-    it.each(['openai', 'Anthropic', 'other'])('when the provider is %s, saying what is supported', (provider) => {
+    it.each(['OpenAI', 'Anthropic', 'other'])('when the provider is %s, saying what is supported', (provider) => {
       const message = startupError({ ...required, LLM_PROVIDER: provider });
 
       expect(message).toContain('LLM_PROVIDER');
@@ -101,6 +101,26 @@ describe('loadConfig', () => {
     for (const value of ['true', '-1', '1.5']) {
       expect(startupError({ ...required, TRUSTED_PROXY_HOPS: value })).toContain('TRUSTED_PROXY_HOPS');
     }
+  });
+
+  describe('with OpenAI', () => {
+    const openai = { LLM_PROVIDER: 'openai', LLM_MODEL: 'some-model', OPENAI_API_KEY: KEY };
+
+    it('needs only the key of OpenAI', () => {
+      expect(loadConfig(openai).llm).toEqual({ provider: 'openai', model: 'some-model', apiKey: KEY });
+    });
+
+    it('does not accept the key of the other provider', () => {
+      const message = startupError({ ...openai, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: KEY });
+
+      expect(message).toMatch(/OPENAI_API_KEY is required/);
+      expect(message).not.toContain('ANTHROPIC_API_KEY');
+    });
+
+    it('ignores a key that is set for the provider that is not used', () => {
+      expect(loadConfig({ ...required, OPENAI_API_KEY: 'other' }).llm.apiKey).toBe(KEY);
+      expect(loadConfig({ ...openai, ANTHROPIC_API_KEY: 'other' }).llm.apiKey).toBe(KEY);
+    });
   });
 
   it('uses the default for an optional setting that is left empty', () => {

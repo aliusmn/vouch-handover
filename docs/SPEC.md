@@ -244,6 +244,8 @@ catch every subtle change in meaning, so the source is always one click away.
 - A missing or unsupported setting stops the server at startup with a clear message.
 - Both providers go through the same validation, and must pass the same adapter tests and
   live check. Adding a provider must not change `src/domain`.
+- OpenAI has not passed the live check yet, because it was never run. Until then, only
+  Anthropic is meant for real use.
 
 ## 9. Cache and limits
 

@@ -17,7 +17,7 @@ Behaviour is defined in `docs/SPEC.md`, and every step with its results is in `d
 
 Built: the JSON endpoint, a browser view with the sources behind each item, strict input checks,
 one explaining log line per handover, a cache, a rate limit, and a deployment on Render. The
-rules are covered by about 890 automated tests that never call the model. A separate live check
+rules are covered by about 900 automated tests that never call the model. A separate live check
 (`npm run check:live`) compares real answers with the expected results.
 
 This took longer than the two hours in the brief. The commit times show the real duration. I
@@ -27,6 +27,7 @@ Skipped on purpose:
 
 | Skipped | Why |
 |---|---|
+| Trying OpenAI for real | An adapter exists and passes the same automated tests as the Anthropic one, but it has never called the real service. Everything measured here is with Anthropic |
 | Stored history, user accounts, sending the handover | Outside a first slice. Every request carries the whole history |
 | Named timezones such as `Asia/Singapore` | An offset is unambiguous for one date, and the brief uses offsets |
 | Night headings in other languages than English | Left out for time. Such a night can get a wrong date, see the limits below |

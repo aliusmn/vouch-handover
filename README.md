@@ -68,7 +68,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Put your Anthropic API key in `.env` before you start the server. It does not start when a
+Put your API key in `.env` before you start the server. It does not start when a
 required setting is missing. `.env.example` explains every setting. Then open
 http://localhost:3000. Each new handover costs about $0.10.
 
@@ -89,6 +89,10 @@ The service was created by hand in Render, with these settings:
 | Start command | `npm start` |
 | Health check path | `/health` |
 | Environment variables | `NODE_VERSION` = `22`, `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY`, `TRUSTED_PROXY_HOPS` |
+
+To use OpenAI instead, set `LLM_PROVIDER=openai`, an OpenAI model that supports structured
+outputs, and `OPENAI_API_KEY`. This passes the automated tests but has never been tried with the
+real service. Run `npm run check:live` with these settings before you rely on it.
 
 The build needs TypeScript, which is a dev dependency. Render sets `PORT` itself. By default,
 each push to `main` deploys again.
