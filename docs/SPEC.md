@@ -39,6 +39,8 @@ The service runs unattended, so uncertainty is shown, never hidden.
 - The model may suggest links. Code accepts a link only if the entries share a room,
   a named location, the same outstanding legal duty, or the same named equipment that
   belongs to no room.
+- Reports about a guest's own matters, such as a deposit or a stay record, are not joined when
+  their entries name different guests, even in the same room.
 - Outstanding reports of the same legal duty are always joined, even without a suggested link.
 - Broken shared equipment is its own item, separate from the work it blocks.
 - If a link is plausible but not accepted, the items stay separate and are flagged

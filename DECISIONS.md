@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-12 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-13 are done.
 
 ## Built and skipped
 
@@ -26,6 +26,11 @@ Deliberately skipped:
 - "Tomorrow", "Saturday" or "4 nights" is worked out by code from the entry it was written
   in, never from the requested morning. Just after midnight it can mean two dates, and
   both are kept.
+- The model suggests which reports belong together. Code accepts a link only if they share a
+  room, a named place, a legal duty, or shared equipment.
+- Open reports of the same legal duty are joined by code. In the trial, the model linked the
+  passports only through a later entry, so on 29 May they would have been two items.
+- One named guest's deposit or stay record is never joined to another named guest's.
 
 ## Grounding and limits
 

@@ -263,7 +263,7 @@ What later steps must handle:
 - **You check:** model text for these reports is replaced, not filtered.
 - **Commit:** `feat: use fixed text for guest messages`
 
-## Step 13. Threads
+## Step 13. Threads (done)
 - **Goal:** one thread per issue, using only links code can justify.
 - **Files:** `src/domain/build-threads.ts`, `test/domain/build-threads.test.ts`
 - **Functions:**
@@ -279,6 +279,7 @@ What later steps must handle:
   - A link with nothing in common is refused; both threads get `possiblyRelatedTo`
   - A–B and B–C give one thread; link order does not matter
   - Undated reports and guest messages are never merged; a suggested link only sets `possiblyRelatedTo`
+  - A guest's own matters (deposit, refund, stay record and similar) never join those of another named guest, not even through an entry that names nobody
   - One entry with two issues appears in two threads
 - **You check:** thread IDs and order are the same on every run.
 - **Commit:** `feat: group reports into issue threads`
