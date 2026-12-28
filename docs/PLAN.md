@@ -69,7 +69,8 @@ outcome    'open' | 'resolved' | 'routine_done' | 'information' | 'assumed_resol
 Fact       { kind, quote, date: DateExpression|null, value: string|null }
 fact kind  'active_safety_risk' | 'declined_help' | 'legal_duty' | 'deadline_hours' |
            'essential_locked' | 'departure' | 'scheduled' | 'check_in' |
-           'deposit' | 'refund' | 'invoice' | 'stay_record' | 'tool_instruction'
+           'deposit' | 'refund' | 'invoice' | 'stay_record' | 'tool_instruction' |
+           'unidentified_guest'
 DateExpression { kind: 'relative_day'|'weekday'|'calendar'|'nights'|'clock', value: string }
 Thread     { id, reports: Report[], rooms: string[], guest: string|null, possiblyRelatedTo: string[] }
 ```
@@ -163,9 +164,9 @@ request and extraction types come from Zod with `z.infer`.
 
 # Part B: Core logic, no model connected
 
-## Step 7. Model output schema
+## Step 7. Model output schema (done)
 - **Goal:** fix the contract the model must meet.
-- **Files:** `src/schemas/extraction.ts`, `test/schemas/extraction.test.ts`, `test/fixtures/builders.ts` (small `makeEntry`, `makeReport` helpers)
+- **Files:** `src/schemas/extraction.ts`, `src/schemas/format-path.ts`, `test/schemas/extraction.test.ts`, `test/fixtures/builders.ts` (small `makeEntry`, `makeReport` helpers)
 - **Shape:** `{ entries: [{ entryId, reports: [...] }], links: [{ fromEntryId, fromReport, toEntryId, toReport }] }`
 - **Functions:** `parseExtraction(output: unknown) → { ok: true, value: Extraction } | { ok: false, reason }`
 - **Tests:** a valid example passes; an unknown outcome or fact kind fails; output containing `state` or `priority` fails (strict objects); one entry may hold several reports; `reports: []` is allowed.
@@ -321,7 +322,8 @@ request and extraction types come from Zod with `z.infer`.
 - **Functions:** `collectFlags(context) → { code, message }[]`
 - **Tests:**
   - One case for each flag in SPEC §5, plus one item with none
-  - Named equipment with no room is not `incomplete`
+  - An open item with an `unidentified_guest` fact is `incomplete`, even when it has a location or equipment (breakfast and wifi complaints)
+  - Named equipment with no room and no such fact is not `incomplete`
   - `ambiguous_date` names both dates; once all have passed, `outcome_unknown` replaces it
   - Leaving at 05:30 with a 07:00 cutoff and no outcome → `outcome_unknown` the same morning
   - `needs_review` when a summary or action failed its check, saying the source text is shown
@@ -401,7 +403,7 @@ request and extraction types come from Zod with `z.infer`.
 - **Goal:** clear instructions, with log text kept apart as data.
 - **Files:** `src/adapters/extraction-prompt.ts`, `test/adapters/extraction-prompt.test.ts`
 - **Functions:** `buildExtractionPrompt(entries, corrections) → { system, user, version }`
-- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks.
+- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact.
 - **Tests:** log text is encoded as JSON data, so it cannot close its own section; log text never appears in `system`; corrections name entry and reason; no sample rooms or guests in the prompt; the prompt is the same for any provider.
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`

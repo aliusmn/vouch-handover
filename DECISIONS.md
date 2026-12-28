@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-6 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-7 are done.
 
 ## Built and skipped
 

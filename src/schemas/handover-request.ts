@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatPath } from './format-path.js';
 
 const UTC_OFFSET = /^[+-]([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -73,11 +74,4 @@ function describeIssue(issue: z.core.$ZodRawIssue): string | undefined {
     return 'must be a real date and time with an offset, such as 2026-01-31T23:30:00+08:00';
   }
   return undefined;
-}
-
-function formatPath(path: PropertyKey[]): string {
-  return path
-    .map((part) => (typeof part === 'number' ? `[${String(part)}]` : `.${String(part)}`))
-    .join('')
-    .slice(1);
 }
