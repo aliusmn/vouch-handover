@@ -143,7 +143,7 @@ request and extraction types come from Zod with `z.infer`.
 - **You check:** compare the sample output with `night-logs.md` by eye. Nothing lost or merged.
 - **Commit:** `feat: parse prose logs into dated entries`
 
-## Step 6. One timeline
+## Step 6. One timeline (done)
 - **Goal:** merge both formats, drop late entries, report feed problems.
 - **Files:** `src/domain/normalize-entries.ts`, `test/domain/normalize-entries.test.ts`
 - **Functions:** `normalizeEntries(request) → { entries: LogEntry[], otherText: { id, text }[], warnings: string[], counts: { received, droppedAfterCutoff, undated } }`

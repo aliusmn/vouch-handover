@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-5 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-6 are done.
 
 ## Built and skipped
 
@@ -9,6 +9,7 @@ Built so far:
 - Strict request validation. Nothing is coerced, and the message names the field.
 - One place for hotel time. It never uses the server's timezone.
 - A parser that splits prose logs into exact, dated excerpts.
+- One timeline of events and prose, with everything after the cutoff removed.
 
 Deliberately skipped:
 - **Named timezones** such as `Asia/Singapore`. The caller sends the offset for the date.
@@ -20,6 +21,7 @@ Deliberately skipped:
 - A shift runs from after 07:00 to 07:00 the next morning, compared as exact instants.
 - Prose has no timestamps, so an entry gets its date from the night heading above it.
 - A heading with only a date, such as "10 March", means the night starting that day.
+- Prose is placed at the end of its night, after the events of that night.
 - A missing year becomes the one closest to the requested morning.
 
 ## Grounding and limits
@@ -27,6 +29,9 @@ Deliberately skipped:
 - Prose excerpts are cut from the log by position, so they are always verbatim.
 - If a heading's date is missing, impossible, contradictory or ambiguous (`03/04`), its
   entries are undated. We do not guess.
+- Later entries are dropped before anything else is built. For every morning in the sample,
+  sending them or leaving them out gave the same result, apart from the count.
+- An unknown `status` is treated as open, with a warning.
 
 Known limits on unseen input:
 - One malformed event rejects the whole request. This includes an event with no `room`
@@ -37,6 +42,8 @@ Known limits on unseen input:
 - A weekday that does not match its date, such as "Sun 10 March" in a year when that is a
   Tuesday, is not flagged. The date is used.
 - If a hotel uses date-only headings to mean the morning, its entries land one day late.
+- Undated prose and the file introduction cannot be checked against the cutoff.
+- An event with a blank description is not shown as an item. It is only named in a warning.
 - A `#` title at the top of the file is skipped, even if it contains news.
 
 ## AI help and one verified claim
