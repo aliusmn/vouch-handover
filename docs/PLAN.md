@@ -403,9 +403,9 @@ What later steps must handle:
 - **You check:** no path turns a failure into an empty handover.
 - **Commit:** `feat: orchestrate handover generation with retries`
 
-## Step 21. Configuration
+## Step 21. Configuration (done)
 - **Goal:** read and check all settings once, at startup.
-- **Files:** `src/config.ts`, `src/server.ts`, `.env.example`, `test/config.test.ts`
+- **Files:** `src/config.ts`, `src/server.ts`, `.env.example`, `package.json` (`dev` loads `.env`), `README.md`, `test/config.test.ts`
 - **Functions:** `loadConfig(env) → Config` (throws naming the bad variable)
 - **Tests:** defaults for every limit in SPEC §9; missing key, missing model, unsupported provider and a non-numeric limit each stop startup with a clear message; the message never contains a key; `openai` is unsupported until step 32.
 - **You check:** set `LLM_PROVIDER`, `LLM_MODEL` and the key in Render **before** pushing, or the deployed server will stop at startup.

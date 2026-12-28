@@ -250,12 +250,12 @@ catch every subtle change in meaning, so the source is always one click away.
 
 Limits, configurable by environment variable **(default values)**:
 
-| Limit | Value |
-|---|---|
-| Request size | 1 MB |
-| Rate | 10 handover requests per minute per IP |
-| Total model time per request | 120 seconds, including retries |
-| Cache | 100 results |
+| Limit | Value | Variable |
+|---|---|---|
+| Request size | 1 MB | `MAX_REQUEST_MB` |
+| Rate | 10 handover requests per minute per IP | `REQUESTS_PER_MINUTE` |
+| Total model time per request | 120 seconds, including retries. At most 600 | `MODEL_TIMEOUT_SECONDS` |
+| Cache | 100 results | `MAX_CACHED_RESULTS` |
 
 On Render, the client IP must be read through its proxy, or all users share one limit.
 

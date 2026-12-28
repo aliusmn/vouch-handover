@@ -7,12 +7,16 @@ Public URL: https://vouch-handover.onrender.com
 
 ## Run locally
 
-Needs Node.js 22 or later.
+Needs Node.js 22.9 or later.
 
 ```
 npm install
+cp .env.example .env
 npm run dev
 ```
+
+Put your Anthropic API key in `.env` before you start the server. It does not start when a
+required setting is missing. `.env.example` lists every setting.
 
 The server listens on port 3000. Set `PORT` to change it.
 
@@ -39,7 +43,7 @@ The service was created by hand in Render, with these settings:
 | Build command | `npm ci --include=dev && npm run build` |
 | Start command | `npm start` |
 | Health check path | `/health` |
-| Environment variable | `NODE_VERSION` = `22` |
+| Environment variables | `NODE_VERSION` = `22`, `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY` |
 
 The build needs TypeScript, which is a dev dependency. Render sets `PORT` itself.
 By default, each push to `main` deploys again.

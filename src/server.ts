@@ -1,6 +1,7 @@
 import { buildApp } from './app.js';
+import { loadConfig, type Config } from './config.js';
 
-const port = Number(process.env.PORT ?? 3000);
+const { port } = readConfig();
 const app = buildApp();
 
 try {
@@ -9,4 +10,14 @@ try {
 } catch (error) {
   app.log.error(error);
   process.exit(1);
+}
+
+function readConfig(): Config {
+  try {
+    return loadConfig(process.env);
+  } catch (error) {
+    // A plain message is easier to act on than a stack trace.
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
 }
