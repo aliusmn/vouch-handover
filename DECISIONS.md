@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-23 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-24 are done.
 
 ## Built and skipped
 
@@ -54,6 +54,10 @@ Deliberately skipped:
 - One trial call on the sample: all 65 quotes were exact, but 1 of 37 entries was missing.
   Code therefore has to check that every entry is accounted for.
 - An unknown `status` is treated as open, with a warning.
+- The model does not see an entry's status or time. It judges the text alone, and code
+  compares it with the status. Log text is sent as JSON data, apart from the instructions.
+- The prompt takes no wording from the sample logs. Its rules were still shaped by a trial on
+  that sample, so logs we have not seen may do worse.
 - Every quote, room, place and piece of equipment the model returns must be in that entry's
   text or fields. If one is not, the entry is rejected and the others are kept.
 - Numbers, names and non-Latin text in the English summaries must also be in that entry. If
