@@ -17,6 +17,7 @@ describe('loadConfig', () => {
   it('needs only the provider, model and key, and uses the limits from the spec', () => {
     expect(loadConfig(required)).toEqual({
       port: 3000,
+      trustedProxyHops: 0,
       llm: { provider: 'anthropic', model: 'some-model', apiKey: KEY },
       limits: {
         maxRequestBytes: 1024 * 1024,
@@ -91,6 +92,15 @@ describe('loadConfig', () => {
 
       for (const name of ['LLM_MODEL', 'ANTHROPIC_API_KEY', 'PORT']) expect(message).toContain(name);
     });
+  });
+
+  it('trusts no proxy unless told how many there are', () => {
+    expect(loadConfig(required)).toMatchObject({ trustedProxyHops: 0 });
+    expect(loadConfig({ ...required, TRUSTED_PROXY_HOPS: '0' })).toMatchObject({ trustedProxyHops: 0 });
+    expect(loadConfig({ ...required, TRUSTED_PROXY_HOPS: '2' })).toMatchObject({ trustedProxyHops: 2 });
+    for (const value of ['true', '-1', '1.5']) {
+      expect(startupError({ ...required, TRUSTED_PROXY_HOPS: value })).toContain('TRUSTED_PROXY_HOPS');
+    }
   });
 
   it('uses the default for an optional setting that is left empty', () => {

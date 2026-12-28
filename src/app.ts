@@ -1,26 +1,34 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { NOT_FOUND, toErrorResponse, withRequestId } from './routes/error-response.js';
-import { registerHandoverRoute } from './routes/handover.js';
+import { handoverRoute } from './routes/handover.js';
 import { registerHealthRoute } from './routes/health.js';
 import { registerSampleRoute } from './routes/sample.js';
 import type { ExtractionModel } from './services/extraction-model.js';
+import { trustProxies } from './trusted-proxies.js';
 
 const DEFAULT_MAX_REQUEST_BYTES = 1024 * 1024;
 
 export interface AppOptions {
   logger?: boolean;
+  // How many proxies stand in front of the server. Each adds one address to X-Forwarded-For.
+  trustedProxyHops?: number;
   // Without a model there is no handover route.
   handover?: {
     model: ExtractionModel;
-    limits: { maxRequestBytes: number; modelTimeoutMs: number };
+    limits: { maxRequestBytes: number; modelTimeoutMs: number; requestsPerMinute: number };
   };
 }
 
-export function buildApp({ logger = true, handover }: AppOptions = {}): FastifyInstance {
+export function buildApp({
+  logger = true,
+  trustedProxyHops = 0,
+  handover,
+}: AppOptions = {}): FastifyInstance {
   const maxRequestBytes = handover?.limits.maxRequestBytes ?? DEFAULT_MAX_REQUEST_BYTES;
   const app = Fastify({
     logger,
     bodyLimit: maxRequestBytes,
+    trustProxy: trustProxies(trustedProxyHops),
     // Raised for an address that cannot be read, before any route or handler is chosen.
     frameworkErrors: (_error, request, reply) => {
       sendNotFound(request, reply);
@@ -41,7 +49,11 @@ export function buildApp({ logger = true, handover }: AppOptions = {}): FastifyI
   registerSampleRoute(app);
   if (handover) {
     const { model, limits } = handover;
-    registerHandoverRoute(app, { model, timeoutMs: limits.modelTimeoutMs });
+    void app.register(handoverRoute, {
+      model,
+      timeoutMs: limits.modelTimeoutMs,
+      requestsPerMinute: limits.requestsPerMinute,
+    });
   }
 
   return app;

@@ -23,6 +23,11 @@ const settingsSchema = z.object({
   LLM_MODEL: requiredText,
   ANTHROPIC_API_KEY: requiredText,
   PORT: wholeNumber(3000, 65_535),
+  TRUSTED_PROXY_HOPS: z
+    .string()
+    .regex(/^\d{1,2}$/, 'must be a whole number, or zero')
+    .transform(Number)
+    .default(0),
   MAX_REQUEST_MB: wholeNumber(1),
   REQUESTS_PER_MINUTE: wholeNumber(10),
   // Node fires a timer at once when its delay is too long, so this needs an upper limit.
@@ -32,6 +37,7 @@ const settingsSchema = z.object({
 
 const configSchema = settingsSchema.transform((settings) => ({
   port: settings.PORT,
+  trustedProxyHops: settings.TRUSTED_PROXY_HOPS,
   llm: {
     provider: settings.LLM_PROVIDER,
     model: settings.LLM_MODEL,

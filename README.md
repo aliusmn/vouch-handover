@@ -43,7 +43,12 @@ The service was created by hand in Render, with these settings:
 | Build command | `npm ci --include=dev && npm run build` |
 | Start command | `npm start` |
 | Health check path | `/health` |
-| Environment variables | `NODE_VERSION` = `22`, `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY` |
+| Environment variables | `NODE_VERSION` = `22`, `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY`, `TRUSTED_PROXY_HOPS` |
+
+`TRUSTED_PROXY_HOPS` is the number of proxies in front of the server. To find it, send a
+request and look at `remoteAddress` in the Render log. Raise the number by one until your own
+public address appears there, and no further. While it is too low, all visitors share one
+rate limit.
 
 The build needs TypeScript, which is a dev dependency. Render sets `PORT` itself.
 By default, each push to `main` deploys again.

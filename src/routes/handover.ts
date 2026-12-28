@@ -1,9 +1,27 @@
+import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';
 import { parseHandoverRequest } from '../schemas/handover-request.js';
 import { generateHandover, type GenerateOptions } from '../services/generate-handover.js';
-import { InvalidRequestError } from './error-response.js';
+import { InvalidRequestError, RateLimitError } from './error-response.js';
 
-export function registerHandoverRoute(app: FastifyInstance, options: GenerateOptions): void {
+const MINUTE_MS = 60_000;
+
+export interface HandoverRouteOptions extends GenerateOptions {
+  requestsPerMinute: number;
+}
+
+// Register this as a plugin, so that the rate limit covers this route only.
+export async function handoverRoute(
+  app: FastifyInstance,
+  { requestsPerMinute, ...options }: HandoverRouteOptions,
+): Promise<void> {
+  // Counts per client address, before the body is read, so bad requests count too.
+  await app.register(rateLimit, {
+    max: requestsPerMinute,
+    timeWindow: MINUTE_MS,
+    errorResponseBuilder: (_request, { ttl }) => new RateLimitError(Math.ceil(ttl / 1000)),
+  });
+
   app.post('/handover', async (request) => {
     const parsed = parseHandoverRequest(request.body);
     if (!parsed.ok) throw new InvalidRequestError(parsed.message);

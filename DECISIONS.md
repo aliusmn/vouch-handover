@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-22 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-23 are done.
 
 ## Built and skipped
 
@@ -71,6 +71,12 @@ Deliberately skipped:
 - A failed model call is repeated once. Entries that fail their checks are asked again once,
   and the rest is kept. If nothing can be validated, the caller gets an error, never an
   empty handover.
+
+Limits on use:
+- The rate limit is per visitor (10 handovers a minute), kept in memory, and lost on restart.
+  It does not limit the total cost. That needs a spending limit at the model provider.
+- `X-Forwarded-For` is believed only for a set number of proxies, and only when the direct
+  connection comes from a private address.
 
 Known limits on unseen input:
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.

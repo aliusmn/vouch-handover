@@ -261,6 +261,7 @@ Limits, configurable by environment variable **(default values)**:
 | Cache | 100 results | `MAX_CACHED_RESULTS` |
 
 On Render, the client IP must be read through its proxy, or all users share one limit.
+`TRUSTED_PROXY_HOPS` says how many proxies to look past. Its default is 0, which trusts none.
 
 ## 10. Browser view
 

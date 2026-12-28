@@ -1,8 +1,8 @@
 import { buildApp } from './app.js';
 import { loadConfig, type Config } from './config.js';
 
-const { port } = readConfig();
-const app = buildApp();
+const { port, trustedProxyHops } = readConfig();
+const app = buildApp({ trustedProxyHops });
 
 try {
   // Hosts such as Render only reach the server on all interfaces, not on localhost.

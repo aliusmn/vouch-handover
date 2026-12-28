@@ -423,9 +423,10 @@ What later steps must handle:
 - **You check:** routes hold no business logic, and only `sample.ts` reads `data/`.
 - **Commit:** `feat: expose handover and sample endpoints`
 
-## Step 23. Rate limit
+## Step 23. Rate limit (done)
 - **Goal:** protect the public URL before a paid model is behind it.
-- **Files:** `src/app.ts`, `src/config.ts`, `test/integration/rate-limit.test.ts`
+- **Files:** `src/routes/handover.ts`, `src/trusted-proxies.ts`, `src/app.ts`, `src/config.ts`, `test/integration/rate-limit.test.ts`
+- **Rule:** `TRUSTED_PROXY_HOPS` proxies are trusted, and only when the direct connection comes from a private address. Fastify no longer accepts a plain hop count, because a visitor who bypasses the proxy could fake the header
 - **Tests:** request 11 in a minute → 429 with `Retry-After` and the wait in the message; `/health` and `/` are not limited; separate clients have separate limits; a forged forwarding header does not create a new client.
 - **You check:** the proxy setting is a hop count from the environment, not "trust everything". After deploying, confirm the logged client IP is yours.
 - **Commit:** `feat: rate limit handover requests`

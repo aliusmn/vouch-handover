@@ -20,7 +20,7 @@ const start = (...answers: ConstructorParameters<typeof FakeExtractionModel>) =>
   const model = new FakeExtractionModel(...answers);
   app = buildApp({
     logger: false,
-    handover: { model, limits: { maxRequestBytes: MEGABYTE, modelTimeoutMs: 50 } },
+    handover: { model, limits: { maxRequestBytes: MEGABYTE, modelTimeoutMs: 50, requestsPerMinute: 10 } },
   });
   return model;
 };

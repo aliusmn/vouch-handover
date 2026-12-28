@@ -5,6 +5,14 @@ export class InvalidRequestError extends Error {
   override name = 'InvalidRequestError';
 }
 
+export class RateLimitError extends Error {
+  override name = 'RateLimitError';
+
+  constructor(readonly retryAfterSeconds: number) {
+    super('Too many requests.');
+  }
+}
+
 interface ErrorDescription {
   status: number;
   code: string;
@@ -41,6 +49,15 @@ export function withRequestId(
 // Never uses the message of an unknown error, because it may hold a key or log text.
 function describeError(error: unknown, maxRequestBytes: number): ErrorDescription {
   if (error instanceof InvalidRequestError) return invalidRequest(error.message);
+  if (error instanceof RateLimitError) {
+    const seconds = error.retryAfterSeconds;
+    return {
+      status: 429,
+      code: 'rate_limited',
+      message: `Too many requests. Please try again in ${String(seconds)} ${seconds === 1 ? 'second' : 'seconds'}.`,
+      retryable: true,
+    };
+  }
   if (error instanceof ModelTimeoutError) {
     return {
       status: 504,
