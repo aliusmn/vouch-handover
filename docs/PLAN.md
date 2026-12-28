@@ -331,12 +331,13 @@ What later steps must handle:
 - **You check:** no amounts or room numbers in the rules.
 - **Commit:** `feat: decide priority with ordered rules`
 
-## Step 17. Legal deadlines
+## Step 17. Legal deadlines (done)
 - **Goal:** say which rooms are past a stated deadline, and which cannot be checked.
 - **Files:** `src/domain/check-deadlines.ts`, `test/domain/check-deadlines.test.ts`
-- **Functions:** `checkDeadlines(thread, allReports, entries, window, timezone) → { sentences: string[], refs: string[] }`
+- **Functions:** `checkDeadlines(thread, context) → { sentences: string[], refs: string[] }`
 - **Tests:**
   - A deadline is computed only for a room with a recorded check-in for the same guest at or before the duty was logged; other rooms are listed as unknown
+  - Only for the duty `guest_reporting`, whose deadline starts at check-in; after a room was done for one guest, the next guest's own check-in counts
   - No sentence when no entry so far states a deadline; exactly at the deadline is not past it
 - **You check:** the 210 check-in in the prose is *after* the 210 passport problem. It must not be used as that guest's check-in time.
 - **Commit:** `feat: compute legal deadlines`
@@ -429,7 +430,7 @@ What later steps must handle:
 - **Goal:** clear instructions, with log text kept apart as data.
 - **Files:** `src/adapters/extraction-prompt.ts`, `test/adapters/extraction-prompt.test.ts`
 - **Functions:** `buildExtractionPrompt(entries, corrections) → { system, user, version }`
-- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Places and equipment are given in the original words, never translated. Summaries keep times and abbreviations as written, such as `21:00` and not "9 pm". `tool_instruction` is only for text that addresses software or an AI, never for requests to colleagues. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact. A guest who has already left that day gets `relative_day` 0, not a clock time.
+- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with the fixed label `guest_reporting` for reporting guests to authorities. Places and equipment are given in the original words, never translated. Summaries keep times and abbreviations as written, such as `21:00` and not "9 pm". `tool_instruction` is only for text that addresses software or an AI, never for requests to colleagues. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact. A guest who has already left that day gets `relative_day` 0, not a clock time.
 - **Tests:** log text is encoded as JSON data, so it cannot close its own section; log text never appears in `system`; corrections name entry and reason; no sample rooms or guests in the prompt; the prompt is the same for any provider.
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`

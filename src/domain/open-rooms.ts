@@ -14,6 +14,6 @@ export function updateOpenRooms(openRooms: OpenRooms, report: Report, isOpen: bo
   return new Set([...openRooms].filter((room) => room !== NO_ROOM && !report.rooms.includes(room)));
 }
 
-function isFinished({ outcome }: Report): boolean {
+export function isFinished({ outcome }: Report): boolean {
   return outcome === 'resolved' || outcome === 'routine_done';
 }

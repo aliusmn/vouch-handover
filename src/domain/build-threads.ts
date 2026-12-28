@@ -145,7 +145,7 @@ function hasOpenWork(reports: Report[]): boolean {
   return openRooms.size > 0;
 }
 
-function legalDuties({ facts }: Report): string[] {
+export function legalDuties({ facts }: Report): string[] {
   return facts.flatMap(({ kind, value }) =>
     kind === 'legal_duty' && value ? [value.trim().toLowerCase()] : [],
   );

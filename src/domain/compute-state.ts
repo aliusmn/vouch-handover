@@ -70,7 +70,8 @@ export function computeState(thread: Thread, context: HandoverContext): ThreadSt
     return { state: 'still_open', isOpen: true, reopened: false, lastUpdated: null };
   }
 
-  const { isOpen, openedAt, closedAt, reopened } = followIssue(steps);
+  const { openRooms, openedAt, closedAt, reopened } = followIssue(steps);
+  const isOpen = openRooms.size > 0;
   const isTonight = (instant: number | null) => instant !== null && isInShift(instant, window);
 
   const findState = (): State => {
@@ -80,6 +81,12 @@ export function computeState(thread: Thread, context: HandoverContext): ThreadSt
   };
 
   return { state: findState(), isOpen, reopened, lastUpdated: hotelDate(last.instant, timezone) };
+}
+
+// The rooms that still need work, in the order they were first reported.
+export function findOpenRooms(thread: Thread, context: HandoverContext): string[] {
+  const { openRooms } = followIssue(datedSteps(thread, context));
+  return thread.rooms.filter((room) => openRooms.has(room));
 }
 
 interface Step {
@@ -97,7 +104,7 @@ function datedSteps(thread: Thread, context: HandoverContext): Step[] {
 }
 
 interface IssueHistory {
-  isOpen: boolean;
+  openRooms: OpenRooms;
   // When the issue was last opened. Null if it was never open.
   openedAt: number | null;
   closedAt: number | null;
@@ -128,7 +135,7 @@ function followIssue(steps: Step[]): IssueHistory {
     }
   }
 
-  return { isOpen: openRooms.size > 0, openedAt, closedAt, reopened };
+  return { openRooms, openedAt, closedAt, reopened };
 }
 
 // A staff assumption is not a resolution.

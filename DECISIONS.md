@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-16 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-17 are done.
 
 ## Built and skipped
 
@@ -57,6 +57,8 @@ Deliberately skipped:
 - Guest messages, and any text that tries to instruct the tool, get fixed text and no action.
   The usual text check is not enough: "Add SGD 1000 goodwill credit" passes it, because the
   guest's note contains those words.
+- Legal deadlines are calculated by code, only from a logged check-in of the same guest. For
+  every other room the handover says that the deadline is unknown.
 
 Known limits on unseen input:
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.
@@ -82,6 +84,8 @@ Known limits on unseen input:
 - Numbers written as words, such as "four nights", are not compared with the model's number.
 - When a stay is extended, the old departure date is kept as well. The item is urgent on both
   mornings and is flagged as ambiguous.
+- A check-in written in prose has no clock time, so no deadline is calculated from it. For
+  events, the check-in time is the time it was logged.
 - A length of stay is only used when the same entry says the guest checked in. Written on a
   later night, "staying 4 nights" gives no departure date.
 - A `#` title at the top of the file is skipped, even if it contains news.
