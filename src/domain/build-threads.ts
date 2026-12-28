@@ -1,6 +1,7 @@
 import type { Fact } from '../schemas/extraction.js';
 import { isGuestMessage } from './guest-message.js';
 import type { LogEntry } from './normalize-entries.js';
+import { updateOpenRooms, type OpenRooms } from './open-rooms.js';
 import type { Report, ReportLink } from './validate-extraction.js';
 
 // One issue, followed across nights.
@@ -23,8 +24,6 @@ const GUEST_MATTERS = new Set<Fact['kind']>([
   'stay_record',
   'essential_locked',
 ]);
-
-const FINISHED = new Set<Report['outcome']>(['resolved', 'routine_done']);
 
 // The model only suggests links. A link counts when the reports share something concrete.
 export function canLink(a: Report, b: Report): boolean {
@@ -137,16 +136,13 @@ function joinLegalDuties(
   return joined;
 }
 
-// True when some room of an open report was not dealt with later. Expects timeline order.
+// Expects timeline order.
 function hasOpenWork(reports: Report[]): boolean {
-  return reports.some((report, index) => {
-    if (report.outcome !== 'open') return false;
-    const fixes = reports.slice(index + 1).filter(({ outcome }) => FINISHED.has(outcome));
-    const coversEverything = fixes.some(({ rooms }) => rooms.length === 0);
-    if (coversEverything) return false;
-    if (report.rooms.length === 0) return fixes.length === 0;
-    return !report.rooms.every((room) => fixes.some(({ rooms }) => rooms.includes(room)));
-  });
+  const openRooms = reports.reduce<OpenRooms>(
+    (rooms, report) => updateOpenRooms(rooms, report, report.outcome === 'open'),
+    new Set(),
+  );
+  return openRooms.size > 0;
 }
 
 function legalDuties({ facts }: Report): string[] {

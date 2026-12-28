@@ -284,12 +284,12 @@ What later steps must handle:
 - **You check:** thread IDs and order are the same on every run.
 - **Commit:** `feat: group reports into issue threads`
 
-## Step 14. State
+## Step 14. State (done)
 - **Goal:** compute the four states.
-- **Files:** `src/domain/compute-state.ts`, `test/domain/compute-state.test.ts`
+- **Files:** `src/domain/compute-state.ts`, `src/domain/open-rooms.ts`, `src/domain/build-threads.ts`, `test/domain/compute-state.test.ts`
 - **Functions:**
   - `effectiveOutcome(report, entry, siblingReports) → { isOpen: boolean, conflictsWithStatus: boolean }`
-  - `computeState(thread, entries, window) → { state, isOpen, reopened, lastUpdated: string|null }`
+  - `computeState(thread, { reports, entries, window, timezone }) → { state, isOpen, reopened, lastUpdated: string|null }`
 - **Tests:**
   - Each state once; opened and closed tonight → `new_tonight`, not open
   - Settled, then disputed tonight → `new_tonight` and `reopened`; next morning `still_open`, still `reopened`

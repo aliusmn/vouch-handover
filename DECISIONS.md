@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-13 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-14 are done.
 
 ## Built and skipped
 
@@ -31,6 +31,12 @@ Deliberately skipped:
 - Open reports of the same legal duty are joined by code. In the trial, the model linked the
   passports only through a later entry, so on 29 May they would have been two items.
 - One named guest's deposit or stay record is never joined to another named guest's.
+- Code works out the state by replaying each issue's reports in order. An issue with several
+  rooms stays open until every room is done.
+- When the text and `status` disagree, the issue stays open. A staff guess such as "I assume
+  it sorted itself out" does not close anything.
+- Checked on 20,000 random issue histories: a night without news never changed an issue,
+  apart from "new" becoming "still open" and "resolved tonight" becoming "resolved earlier".
 
 ## Grounding and limits
 
@@ -62,6 +68,8 @@ Known limits on unseen input:
 - If a hotel uses date-only headings to mean the morning, its entries land one day late.
 - Undated prose and the file introduction cannot be checked against the cutoff.
 - An event with a blank description is not shown as an item. It is only named in a warning.
+- If one night has both events and prose, the prose counts as later. An issue fixed at 05:00
+  that the prose still describes as broken is shown as reopened.
 - A quote is proven to be in the source, not to support the conclusion. In the same way, an
   amount such as "100" would be accepted as a room. The source stays one click away.
 - The summary check looks at details, not meaning. It cannot tell "was charged" from "was not

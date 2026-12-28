@@ -1,0 +1,125 @@
+import type { Thread } from './build-threads.js';
+import { hotelDate, isInShift, type ShiftWindow } from './hotel-time.js';
+import type { LogEntry } from './normalize-entries.js';
+import { updateOpenRooms, type OpenRooms } from './open-rooms.js';
+import type { Report } from './validate-extraction.js';
+
+export type State = 'new_tonight' | 'still_open' | 'newly_resolved' | 'resolved_earlier';
+
+export interface ThreadState {
+  state: State;
+  isOpen: boolean;
+  reopened: boolean;
+  lastUpdated: string | null;
+}
+
+// Everything known about the chosen morning.
+export interface HandoverContext {
+  reports: Report[];
+  entries: LogEntry[];
+  window: ShiftWindow;
+  timezone: string;
+}
+
+export interface EffectiveOutcome {
+  isOpen: boolean;
+  conflictsWithStatus: boolean;
+}
+
+// Combines what the text says with the entry's status. When they disagree, the issue stays open.
+export function effectiveOutcome(
+  report: Report,
+  entry: LogEntry,
+  entryReports: Report[],
+): EffectiveOutcome {
+  if (isOutstanding(report)) {
+    const saysOpen = report.outcome === 'open';
+    return { isOpen: true, conflictsWithStatus: saysOpen && entry.status === 'resolved' };
+  }
+
+  // An open status belongs to the outstanding part of the entry, if there is one.
+  const isStillOpen = entry.status === 'open' && !entryReports.some(isOutstanding);
+  return {
+    isOpen: isStillOpen,
+    conflictsWithStatus: isStillOpen && report.outcome !== 'information',
+  };
+}
+
+export function computeState(thread: Thread, context: HandoverContext): ThreadState {
+  const { window, timezone } = context;
+  const steps = datedSteps(thread, context);
+  const [first] = steps;
+  const last = steps.at(-1);
+
+  // Without a date we cannot show that the issue is new or finished.
+  if (!first || !last) {
+    return { state: 'still_open', isOpen: true, reopened: false, lastUpdated: null };
+  }
+
+  const { isOpen, openedAt, closedAt, reopened } = followIssue(steps);
+  const isTonight = (instant: number | null) => instant !== null && isInShift(instant, window);
+
+  const findState = (): State => {
+    if (isTonight(openedAt ?? first.instant)) return 'new_tonight';
+    if (isOpen) return 'still_open';
+    return isTonight(closedAt) ? 'newly_resolved' : 'resolved_earlier';
+  };
+
+  return { state: findState(), isOpen, reopened, lastUpdated: hotelDate(last.instant, timezone) };
+}
+
+interface Step {
+  report: Report;
+  instant: number;
+  isOpen: boolean;
+}
+
+function datedSteps(thread: Thread, { reports, entries }: HandoverContext): Step[] {
+  return thread.reports.flatMap((report) => {
+    const entry = entries.find(({ id }) => id === report.entryId);
+    if (!entry || entry.instant === null) return [];
+    const entryReports = reports.filter(({ entryId }) => entryId === entry.id);
+    const { isOpen } = effectiveOutcome(report, entry, entryReports);
+    return [{ report, instant: entry.instant, isOpen }];
+  });
+}
+
+interface IssueHistory {
+  isOpen: boolean;
+  // When the issue was last opened. Null if it was never open.
+  openedAt: number | null;
+  closedAt: number | null;
+  reopened: boolean;
+}
+
+function followIssue(steps: Step[]): IssueHistory {
+  let openRooms: OpenRooms = new Set();
+  let openedAt: number | null = null;
+  let closedAt: number | null = null;
+  let wasSettled = false;
+  let reopened = false;
+
+  for (const { report, instant, isOpen } of steps) {
+    const wasOpen = openRooms.size > 0;
+    openRooms = updateOpenRooms(openRooms, report, isOpen);
+
+    if (!wasOpen && openRooms.size > 0) {
+      openedAt = instant;
+      reopened = wasSettled;
+    } else if (wasOpen && openRooms.size === 0) {
+      closedAt = instant;
+      wasSettled = true;
+      reopened = false;
+    } else if (!wasOpen && report.outcome === 'resolved') {
+      // Logged as already settled. A finished routine task, such as a check-in, does not count.
+      wasSettled = true;
+    }
+  }
+
+  return { isOpen: openRooms.size > 0, openedAt, closedAt, reopened };
+}
+
+// A staff assumption is not a resolution.
+function isOutstanding({ outcome }: Report): boolean {
+  return outcome === 'open' || outcome === 'assumed_resolved';
+}
