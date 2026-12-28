@@ -13,7 +13,12 @@ const other = (changes: Partial<LogEntry> = {}) =>
   makeEntry({ id: 'e2', text: TEXT, room: '309', ...changes });
 
 const reportOnOther = (changes: Partial<ExtractedReport> = {}) =>
-  makeReport({ outcomeQuote: 'scanner offline', rooms: ['204'], ...changes });
+  makeReport({
+    summary: 'The scanner is offline.',
+    outcomeQuote: 'scanner offline',
+    rooms: ['204'],
+    ...changes,
+  });
 
 const validate = (reports: ExtractedReport[], entry = other(), links: Extraction['links'] = []) =>
   validateExtraction({ entries: [goodResult, { entryId: 'e2', reports }], links }, [good, entry]);
@@ -36,6 +41,7 @@ describe('validateExtraction', () => {
         { ...reportOnOther(), id: 'e2#0', entryId: 'e2' },
         { ...second, id: 'e2#1', entryId: 'e2' },
       ],
+      draftFailures: [],
       noContentIds: [],
       failures: [],
       links: [],

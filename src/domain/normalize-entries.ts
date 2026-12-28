@@ -1,4 +1,5 @@
 import type { HandoverRequest } from '../schemas/handover-request.js';
+import { blankToNull, isBlank } from './blank-text.js';
 import { isInShift, shiftWindow } from './hotel-time.js';
 import { parseProse } from './parse-prose.js';
 
@@ -150,12 +151,4 @@ function byInstant(a: LogEntry, b: LogEntry): number {
   if (a.instant === null) return 1;
   if (b.instant === null) return -1;
   return a.instant - b.instant;
-}
-
-function blankToNull(value: string | null): string | null {
-  return value === null || isBlank(value) ? null : value;
-}
-
-function isBlank(text: string): boolean {
-  return text.trim() === '';
 }

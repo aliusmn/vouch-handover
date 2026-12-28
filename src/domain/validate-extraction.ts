@@ -1,10 +1,14 @@
 import type { ExtractedReport, Extraction, Fact } from '../schemas/extraction.js';
+import { blankToNull, isBlank } from './blank-text.js';
+import { findUnsupportedDetails } from './check-draft.js';
 import type { LogEntry } from './normalize-entries.js';
 
 // A report whose evidence was found in its entry.
-export interface Report extends ExtractedReport {
+export interface Report extends Omit<ExtractedReport, 'summary'> {
   id: string;
   entryId: string;
+  // Null when the drafted text failed its check. The source excerpt is shown instead.
+  summary: string | null;
 }
 
 export interface ReportLink {
@@ -28,8 +32,16 @@ export interface EntryFailure {
   reason: FailureReason;
 }
 
+export interface DraftFailure {
+  reportId: string;
+  reason: 'blank_summary' | 'unsupported_detail';
+  // Model text, useful for asking the model again. Never log it.
+  details: string[];
+}
+
 export interface ValidatedExtraction {
   reports: Report[];
+  draftFailures: DraftFailure[];
   noContentIds: string[];
   failures: EntryFailure[];
   links: ReportLink[];
@@ -45,6 +57,8 @@ export function validateExtraction(
   const reports: Report[] = [];
   const noContentIds: string[] = [];
   const failures: EntryFailure[] = [];
+  const draftFailures: DraftFailure[] = [];
+  const knownGuests = entries.flatMap(({ guest }) => guest ?? []);
 
   for (const entry of entries) {
     const answers = extraction.entries.filter(({ entryId }) => entryId === entry.id);
@@ -53,12 +67,21 @@ export function validateExtraction(
 
     if (reason) failures.push({ entryId: entry.id, reason });
     else if (extracted.length === 0) noContentIds.push(entry.id);
-    else reports.push(...extracted.map((report, index) => identify(report, entry.id, index)));
+    else {
+      extracted.forEach((report, index) => {
+        const id = reportId(entry.id, index);
+        const draftFailure = checkDraft(report, entry, knownGuests);
+        if (draftFailure) draftFailures.push({ reportId: id, ...draftFailure });
+        const text = draftFailure ? { summary: null, action: null } : { action: blankToNull(report.action) };
+        reports.push({ ...report, ...text, id, entryId: entry.id });
+      });
+    }
   }
 
   const sentIds = new Set(entries.map(({ id }) => id));
   return {
     reports,
+    draftFailures,
     noContentIds,
     failures,
     links: resolveLinks(extraction.links, new Set(reports.map(({ id }) => id))),
@@ -66,8 +89,19 @@ export function validateExtraction(
   };
 }
 
-function identify(report: ExtractedReport, entryId: string, index: number): Report {
-  return { ...report, id: reportId(entryId, index), entryId };
+function checkDraft(
+  { summary, action }: ExtractedReport,
+  entry: LogEntry,
+  knownGuests: string[],
+): Omit<DraftFailure, 'reportId'> | null {
+  if (isBlank(summary)) return { reason: 'blank_summary', details: [] };
+
+  const details = [summary, action ?? ''].flatMap((draft) =>
+    findUnsupportedDetails(draft, entry, knownGuests),
+  );
+  return details.length > 0
+    ? { reason: 'unsupported_detail', details: [...new Set(details)] }
+    : null;
 }
 
 function reportId(entryId: string, index: number): string {
@@ -92,7 +126,7 @@ function findUnprovenEvidence(report: ExtractedReport, entry: LogEntry): Failure
   const quotes = [outcomeQuote, ...facts.map(({ quote }) => quote)];
   const text = joinLines(entry.text);
 
-  if (!quotes.every((quote) => quote.trim() !== '' && text.includes(joinLines(quote)))) {
+  if (!quotes.every((quote) => !isBlank(quote) && text.includes(joinLines(quote)))) {
     return 'quote_not_found';
   }
   if (!rooms.every((room) => room === entry.room || containsRoom(entry.text, room))) {
@@ -106,7 +140,7 @@ function findUnprovenEvidence(report: ExtractedReport, entry: LogEntry): Failure
 
 // The room must stand alone, so 21 is not found in 215. Chinese text may touch the number.
 function containsRoom(text: string, room: string): boolean {
-  if (room.trim() === '') return false;
+  if (isBlank(room)) return false;
   const isPartOfWord = (character: string | undefined) => /^[0-9a-z]$/i.test(character ?? '');
 
   for (let at = text.indexOf(room); at !== -1; at = text.indexOf(room, at + 1)) {
@@ -116,7 +150,7 @@ function containsRoom(text: string, room: string): boolean {
 }
 
 function containsPhrase(text: string, phrase: string): boolean {
-  return phrase.trim() !== '' && text.toLowerCase().includes(joinLines(phrase).toLowerCase());
+  return !isBlank(phrase) && text.toLowerCase().includes(joinLines(phrase).toLowerCase());
 }
 
 // A line break inside a wrapped sentence is not part of its wording.

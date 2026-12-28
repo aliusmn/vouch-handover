@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-10 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-11 are done.
 
 ## Built and skipped
 
@@ -39,6 +39,8 @@ Deliberately skipped:
 - An unknown `status` is treated as open, with a warning.
 - Every quote, room, place and piece of equipment the model returns must be in that entry's
   text or fields. If one is not, the entry is rejected and the others are kept.
+- Numbers, names and non-Latin text in the English summaries must also be in that entry. If
+  they are not, the source excerpt is shown instead and the checked facts are kept.
 
 Known limits on unseen input:
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.
@@ -54,6 +56,9 @@ Known limits on unseen input:
 - An event with a blank description is not shown as an item. It is only named in a warning.
 - A quote is proven to be in the source, not to support the conclusion. In the same way, an
   amount such as "100" would be accepted as a room. The source stays one click away.
+- The summary check looks at details, not meaning. It cannot tell "was charged" from "was not
+  charged", and it misses an invented name at the start of a sentence unless it is a guest.
+- It also rejects some correct rewording, such as "9 pm" for 21:00. The source is shown then.
 - Numbers written as words, such as "four nights", are not compared with the model's number.
 - A length of stay is only used when the same entry says the guest checked in. Written on a
   later night, "staying 4 nights" gives no departure date.

@@ -235,13 +235,13 @@ What later steps must handle:
 - **You check:** quotes match exactly, not by similarity. Reasons hold IDs and codes, no log text.
 - **Commit:** `feat: validate quotes and entry coverage`
 
-## Step 11. Summary and action checks
+## Step 11. Summary and action checks (done)
 - **Goal:** stop invented rooms, names, amounts and dates in the English text, without losing validated facts.
-- **Files:** `src/domain/check-draft.ts`, `test/domain/check-draft.test.ts`, plus the call in `validate-extraction.ts`
+- **Files:** `src/domain/check-draft.ts`, `src/domain/blank-text.ts`, `test/domain/check-draft.test.ts`, plus the call in `validate-extraction.ts`
 - **Functions:**
   - `findUnsupportedDetails(draft, entry, knownGuests: string[]) → string[]` (empty means supported)
-  - `validateExtraction` also returns `draftFailures: { reportId, reason }[]`
-- **Rules:** every number, known guest name and mid-sentence capitalised word must appear in the entry's text or fields. Relative day words ("tomorrow", "tonight") are not allowed, because they go stale on later mornings.
+  - `validateExtraction` also returns `draftFailures: { reportId, reason, details }[]`. The details are model text and must never be logged
+- **Rules:** every number, known guest name and mid-sentence capitalised word must appear in the entry's text or fields, and so must any text in another script. Relative day words ("tomorrow", "tonight") are not allowed, because they go stale on later mornings.
 - **On failure:** `summary` and `action` become null for that report only. Its facts, outcome, rooms and links are kept, and the entry is not in `failures`.
 - **Tests:** wrong room, wrong amount, another entry's guest, invented name, invented date all reported; `SGD 100` vs `100` accepted; room found only in the `room` field accepted; "tomorrow" reported; an English summary of the Chinese 312 entry accepted; a bad summary keeps the facts and outcome; a bad action does the same; other reports in that entry keep their summaries; a bad quote still fails the whole entry.
 - **You check:** the limit is honest. It cannot catch "was charged" vs "was not charged".
@@ -426,7 +426,7 @@ What later steps must handle:
 - **Goal:** clear instructions, with log text kept apart as data.
 - **Files:** `src/adapters/extraction-prompt.ts`, `test/adapters/extraction-prompt.test.ts`
 - **Functions:** `buildExtractionPrompt(entries, corrections) → { system, user, version }`
-- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Places and equipment are given in the original words, never translated. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact.
+- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Places and equipment are given in the original words, never translated. Summaries keep times and abbreviations as written, such as `21:00` and not "9 pm". Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact.
 - **Tests:** log text is encoded as JSON data, so it cannot close its own section; log text never appears in `system`; corrections name entry and reason; no sample rooms or guests in the prompt; the prompt is the same for any provider.
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`
