@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-8 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-9 are done.
 
 ## Built and skipped
 
@@ -23,6 +23,9 @@ Deliberately skipped:
 - A heading with only a date, such as "10 March", means the night starting that day.
 - Prose is placed at the end of its night, after the events of that night.
 - A missing year becomes the one closest to the requested morning.
+- "Tomorrow", "Saturday" or "4 nights" is worked out by code from the entry it was written
+  in, never from the requested morning. Just after midnight it can mean two dates, and
+  both are kept.
 
 ## Grounding and limits
 

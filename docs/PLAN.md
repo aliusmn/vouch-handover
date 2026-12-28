@@ -203,9 +203,9 @@ What later steps must handle:
 - **Step 20:** a correction call for a missing entry must also see the other entries, or it cannot link them. `evt_0024` belongs with the room 205 prose entry.
 - **Step 24:** `evt_0022` (parcel still held) came back as `information` instead of `open`, which hides the contradiction. "System was down" became a report of its own.
 
-## Step 9. Dates read from entries
+## Step 9. Dates read from entries (done)
 - **Goal:** turn "tomorrow" or "4 nights" into plausible dates, tied to the original entry.
-- **Files:** `src/domain/resolve-dates.ts`, `test/domain/resolve-dates.test.ts`
+- **Files:** `src/domain/resolve-dates.ts`, `src/domain/calendar-date.ts`, `src/domain/night-heading.ts`, `test/domain/resolve-dates.test.ts`
 - **Functions:** `resolveDates(expression, entry, timezone) → string[]` (sorted; empty if unreadable)
 - **Rule:** an entry logged between midnight and 07:00, or in prose, may mean the shift's date or the calendar date. Both are kept. Dates before the entry are removed.
 - **Tests:**
