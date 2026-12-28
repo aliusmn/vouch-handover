@@ -218,7 +218,7 @@ What later steps must handle:
 - **You check:** `morningDate` is not a parameter, so dates cannot drift to the selected morning.
 - **Commit:** `feat: resolve relative dates from the original entry`
 
-## Step 10. Quote and coverage checks
+## Step 10. Quote and coverage checks (done)
 - **Goal:** reject anything the model cannot prove.
 - **Files:** `src/domain/validate-extraction.ts`, `test/domain/validate-extraction.test.ts`
 - **Functions:** `validateExtraction(extraction, entries) → { reports: Report[], noContentIds: string[], failures: { entryId, reason }[], links }`
@@ -228,7 +228,8 @@ What later steps must handle:
   - A quote taken from a different entry fails; an exact Chinese quote passes
   - Unknown entry ID ignored and recorded; missing or duplicated entry → failure
   - A room not in the entry's text or room field fails; so does `equipment` that is not in the text
-  - A `deadline_hours` value that is not in its quote fails
+  - `location` must be in the text too; a line break inside a quote does not matter
+  - A `deadline_hours` value that is not in its quote fails; so does a length of stay or calendar day that disagrees with a number in its quote
   - An event with no reports fails; prose with no reports goes to `noContentIds`
   - Links to unknown reports are dropped
 - **You check:** quotes match exactly, not by similarity. Reasons hold IDs and codes, no log text.
@@ -425,7 +426,7 @@ What later steps must handle:
 - **Goal:** clear instructions, with log text kept apart as data.
 - **Files:** `src/adapters/extraction-prompt.ts`, `test/adapters/extraction-prompt.test.ts`
 - **Functions:** `buildExtractionPrompt(entries, corrections) → { system, user, version }`
-- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact.
+- **Rules in the prompt:** finished and outstanding work in one entry are separate reports. Broken shared equipment is its own report, with no room and no legal duty, separate from the work it blocks. When a guest is involved but the log does not say who or which room, add an `unidentified_guest` fact. Something still held or waiting is `open`, not `information`. A `legal_duty` fact names the duty in `value`, with one fixed label for reporting guests to authorities. Places and equipment are given in the original words, never translated. Remarks about how the log was written are not reports. A length of stay goes in the same report as its `check_in` fact.
 - **Tests:** log text is encoded as JSON data, so it cannot close its own section; log text never appears in `system`; corrections name entry and reason; no sample rooms or guests in the prompt; the prompt is the same for any provider.
 - **You check:** read it as a new relief staffer would. Every enum value is explained.
 - **Commit:** `feat: add extraction prompt`

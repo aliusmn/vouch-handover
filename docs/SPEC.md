@@ -193,7 +193,7 @@ Response `200`:
 2. The model extracts typed facts from each entry, each with an exact quote. It also
    suggests links and drafts item text. It never returns a state or priority.
 3. Code checks the output shape, that every ref exists, and that every quote appears
-   exactly in its source.
+   exactly in its source. Only spaces and line breaks may differ, because staff wrap lines.
 4. Code decides links, state, priority and flags.
 5. Code checks that rooms, names, amounts and dates in the drafted text and action
    appear in, or are calculated by code from, the cited sources.

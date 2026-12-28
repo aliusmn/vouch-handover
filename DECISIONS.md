@@ -1,6 +1,6 @@
 # Decisions
 
-Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-9 are done.
+Work in progress, updated as steps in `docs/PLAN.md` are finished. Steps 1-10 are done.
 
 ## Built and skipped
 
@@ -37,6 +37,8 @@ Deliberately skipped:
 - One trial call on the sample: all 65 quotes were exact, but 1 of 37 entries was missing.
   Code therefore has to check that every entry is accounted for.
 - An unknown `status` is treated as open, with a warning.
+- Every quote, room, place and piece of equipment the model returns must be in that entry's
+  text or fields. If one is not, the entry is rejected and the others are kept.
 
 Known limits on unseen input:
 - The first handover for a feed can take about a minute. The trial call took 53 seconds.
@@ -50,6 +52,9 @@ Known limits on unseen input:
 - If a hotel uses date-only headings to mean the morning, its entries land one day late.
 - Undated prose and the file introduction cannot be checked against the cutoff.
 - An event with a blank description is not shown as an item. It is only named in a warning.
+- A quote is proven to be in the source, not to support the conclusion. In the same way, an
+  amount such as "100" would be accepted as a room. The source stays one click away.
+- Numbers written as words, such as "four nights", are not compared with the model's number.
 - A length of stay is only used when the same entry says the guest checked in. Written on a
   later night, "staying 4 nights" gives no departure date.
 - A `#` title at the top of the file is skipped, even if it contains news.
